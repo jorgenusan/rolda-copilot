@@ -12,18 +12,21 @@ EVERYDAY_WORDS = frozenset(
 
 
 class Names:
-    """Swaps the names of a team for their codes, and back."""
+    """Swaps the names of a team for their codes, and back, in one conversation."""
 
     def __init__(self, names: Mapping[str, str], outsiders: Collection[str] = ()) -> None:
         """Prepare the swaps.
 
         Args:
             names (Mapping[str, str]): The code and the full name of everyone on the team.
-            outsiders (Collection[str]): Full names of people the person asking cannot see. They become N1, N2... and
-                come out as they were written, so nothing more about them is learnt.
+            outsiders (Collection[str]): Full names of people the person asking cannot see. One gets a code, N1, N2...
+                only when the name turns up in a text, and the code stands for what was written there. So nobody can
+                go through the codes to find out who else there is.
         """
         self._names = dict(names)
         self._team = frozenset(names)
+        self._outsiders: dict[str, str] = {}
+        # Each first name, with the code or the outsider's name it can stand for, and the words that can follow.
         self._words: dict[str, list[tuple[str, frozenset[str]]]] = defaultdict(list)
         for code, name in names.items():
             self._add(code, name)
@@ -32,9 +35,7 @@ class Names:
             # An outsider who shares a first name with the team is only hidden when the surname is there too.
             first = name.split()[0]
             for written in (name,) if _plain(first) in taken else (name, first):
-                code = f"N{len(self._names) - len(names) + 1}"
-                self._names[code] = written
-                self._add(code, written)
+                self._add(written, written)
             taken.add(_plain(first))
         self._name_pattern = re.compile(
             "|".join(
@@ -42,12 +43,20 @@ class Names:
                 for first, people in sorted(self._words.items(), key=lambda item: len(item[0]), reverse=True)
             )
         )
-        self._code_pattern = re.compile(rf"\b(?:{'|'.join(map(re.escape, self._names))})\b")
 
-    def _add(self, code: str, name: str) -> None:
+    def _add(self, key: str, name: str) -> None:
         """Remember someone by their first name, with the rest of their words."""
         first, *rest = _plain(name).split()
-        self._words[first].append((code, frozenset(rest)))
+        self._words[first].append((key, frozenset(rest)))
+
+    def _code(self, key: str) -> str:
+        """Return the code of someone on the team, or give one to an outsider."""
+        if key in self._team:
+            return key
+        if key not in self._outsiders:
+            self._outsiders[key] = f"N{len(self._outsiders) + 1}"
+            self._names[self._outsiders[key]] = key
+        return self._outsiders[key]
 
     def hide(self, text: str) -> str:
         """Replace names with codes, whatever their accents: the first name, alone or with any of the surnames.
@@ -55,7 +64,7 @@ class Names:
         A first name that several people share becomes all their codes, so the model can ask which one. A surname on its
         own is left as it is: many are everyday words.
         """
-        if not self._names:
+        if not self._words:
             return text
         text = unicodedata.normalize("NFC", text)
         pieces, end = [], 0
@@ -63,9 +72,9 @@ class Names:
             first, *rest = match.group().split()
             if not rest and first in EVERYDAY_WORDS and text[match.start()].islower():
                 continue
-            codes, length = self._who(first, rest)
+            found, length = self._who(first, rest)
             stop = match.start() + _end_of_words(match.group(), length)
-            pieces += [text[end : match.start()], " or ".join(codes)]
+            pieces += [text[end : match.start()], " or ".join(map(self._code, found))]
             end = stop
         return "".join([*pieces, text[end:]])
 
@@ -73,18 +82,16 @@ class Names:
         """Find whose name it is, and how many of its words belong to it."""
         for length in range(len(rest), -1, -1):
             wanted = set(rest[:length])
-            if people := [(code, words) for code, words in self._words[first] if wanted <= words]:
+            if people := [(key, words) for key, words in self._words[first] if wanted <= words]:
                 # Someone on the team goes before an outsider, and an outsider's first name before their full name.
-                own = [code for code, _ in people if code in self._team]
-                exact = [code for code, words in people if words == wanted]
-                return own or exact or [code for code, _ in people], length + 1
+                own = [key for key, _ in people if key in self._team]
+                exact = [key for key, words in people if words == wanted]
+                return own or exact or [key for key, _ in people], length + 1
         raise AssertionError("The first name alone always belongs to someone.")
 
     def show(self, text: str) -> str:
         """Replace codes with full names."""
-        if not self._names:
-            return text
-        return self._code_pattern.sub(lambda match: self._names[match.group()], text)
+        return re.sub(r"\w+", lambda match: self._names.get(match.group(), match.group()), text)
 
 
 def _alternatives(people: list[tuple[str, frozenset[str]]]) -> set[str]:

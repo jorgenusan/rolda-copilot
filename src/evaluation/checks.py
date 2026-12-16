@@ -60,7 +60,9 @@ _DATES_AND_TIMES = re.compile(
 
 
 # A denial reaches as far as its part of the sentence does.
-_DENIALS = re.compile(r"\b(?:no|ni|tampoco|sin|todavía no|aún no|not|never|hasta que|until)\b[^.,;:\n]*", re.IGNORECASE)
+_DENIALS = re.compile(
+    r"\b(?:no|ni|tampoco|sin|sería|todavía no|aún no|not|never|hasta que|until)\b[^.,;:\n]*", re.IGNORECASE
+)
 # This many words in a row are no coincidence.
 _COPIED_WORDS = 8
 

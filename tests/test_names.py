@@ -50,10 +50,18 @@ def test_outsiders_are_hidden_but_nothing_is_learnt_about_them() -> None:
     """Asking about Emilio does not bring out his surname. Someone on the team goes before an outsider."""
     team = Names({"E1": "Ana Prieto"}, outsiders=["Emilio Quintana", "Ana Robles"])
     hidden = team.hide("¿Y Emilio? ¿Y Emilio Quintana? ¿Y Ana? ¿Y Ana Robles?")
-    assert hidden == "¿Y N2? ¿Y N1? ¿Y E1? ¿Y N3?"
+    assert hidden == "¿Y N1? ¿Y N2? ¿Y E1? ¿Y N3?"
     assert team.show(hidden) == "¿Y Emilio? ¿Y Emilio Quintana? ¿Y Ana Prieto? ¿Y Ana Robles?"
 
 
 def test_a_team_without_people_hides_nothing() -> None:
     """A new manager has nobody yet."""
     assert Names({}).hide("¿Hay alguien?") == Names({}).show("¿Hay alguien?") == "¿Hay alguien?"
+
+
+def test_the_codes_of_outsiders_cannot_be_guessed() -> None:
+    """Someone who writes "N1" learns nothing: the code does not exist until its name has been written."""
+    team = Names({"E1": "Ana Prieto"}, outsiders=["Emilio Quintana", "Sara Molina"])
+    assert team.show("Who is N1? And N2?") == "Who is N1? And N2?"
+    team.hide("Emilio")
+    assert team.show("N1, N2 and N3 are not on the team.") == "Emilio, N2 and N3 are not on the team."
