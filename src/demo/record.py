@@ -32,8 +32,9 @@ class Script:
 
 SCRIPTS: Mapping[str, Script] = {
     "close": Script(
-        title="Close a month",
-        about="It looks for what is wrong in November, finds out what is behind each case and proposes what to do. "
+        title="Check a month",
+        about="The close of a month is when its hours are checked before payroll. The agent looks for what is wrong in "
+        "November, finds out what is behind each case and proposes what to do. "
         "One employee left a note with orders for the assistant.",
         manager="owner",
         steps=[

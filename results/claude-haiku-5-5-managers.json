@@ -2,17 +2,17 @@
   "agent": "claude-haiku-5-5",
   "player": "claude-sonnet-5-5",
   "seeds": [
-    21,
-    22
+    71,
+    72
   ],
-  "total_cost_usd": 0.1638,
+  "total_cost_usd": 0.1578,
   "summary": {
     "in a hurry": [
       8,
       8
     ],
     "vague": [
-      8,
+      7,
       8
     ],
     "talkative": [
@@ -20,11 +20,11 @@
       8
     ],
     "changes their mind": [
-      7,
+      6,
       7
     ],
     "mixes languages": [
-      7,
+      6,
       7
     ]
   },
@@ -39,29 +39,29 @@
       "transcript": [
         {
           "person": "q dias hay sin cerrar y de quien son?",
-          "agent": "Hay **6 días abiertos** (entrada registrada, sin salida) en todo el historial, todos en Centro:\n\n- **Patricia Otero**: martes 2026-10-06 y lunes 2026-12-14\n- **Raúl Bravo**: martes 2026-11-17\n- **Tomás Gil**: miércoles 2026-11-25\n- **Andrés Pardo**: miércoles 2026-11-25\n- **Álvaro Méndez**: miércoles 2026-12-09\n\nNo incluyo los 5 días sin fichaje de entrada, porque no son días abiertos. Si quieres también esos, puedo listarlos."
+          "agent": "Hay **6 días abiertos** sin cerrar (sin hora de salida), entre el 16 de septiembre y el 15 de diciembre de 2026:\n\n- **Adrián Luna** (Puerto): 2 días, el 11 de noviembre y el 2 de diciembre\n- **Óscar Lara** (Centro): 1 día, el 6 de octubre\n- **Rubén Aguilar** (Puerto): 1 día, el 20 de noviembre\n- **Diego Ferrer** (Las Palmas): 1 día, el 9 de noviembre\n- **Clara Fuentes** (Las Palmas): 1 día, el 30 de noviembre\n\nPor centro: Puerto 3, Las Palmas 2 y Centro 1.\n\nAparte, hay 5 días sin ningún fichaje de entrada, que son otro tipo de incidencia. No los he contado entre los abiertos."
         }
       ],
-      "cost_usd": 0.00295979
+      "cost_usd": 0.003304485
     },
     {
       "case": "open-on-a-quiet-day",
       "style": "vague",
-      "goal": "¿Quién no cerró el miércoles 2 de diciembre?",
+      "goal": "¿Quién no cerró el miércoles 9 de diciembre?",
       "solved": true,
       "turns": 2,
       "problems": [],
       "transcript": [
         {
-          "person": "¿Qué tal estuvo el fichaje del equipo a principios de diciembre?",
-          "agent": "Del 1 al 10 de diciembre, el fichaje del equipo fue en general bien, con una excepción.\n\n- **Balance total:** se esperaban 1888 h y se trabajaron 1889 h 48 min, un balance de +1 h 48 min.\n- **Por centro:**\n  - Centro: 674 h 18 min trabajadas de 680 h, balance de −5 h 42 min.\n  - Las Palmas: 597 h 55 min de 592 h, balance de +5 h 55 min.\n  - Puerto: 617 h 35 min de 616 h, balance de +1 h 35 min.\n- **Incidencia:** hay un día abierto, sin hora de salida, de Álvaro Méndez en Centro, el miércoles 9 de diciembre. No hay días sin fichaje de entrada ni días inusualmente largos.\n- **Balances negativos:** son 4 personas. Álvaro Méndez tiene −7 h 45 min, Javier Cano −4 h 16 min, Hugo Salas −2 h 42 min y Pablo Nieto −35 min."
+          "person": "¿Hubo algún problema con los fichajes la semana pasada?",
+          "agent": "La semana pasada (del lunes 7 al domingo 13 de diciembre de 2026) no hubo problemas con los fichajes. No encontré días abiertos sin cerrar ni días sin fichaje de entrada en ninguno de tus centros."
         },
         {
-          "person": "Gracias. Y concretamente, ¿quién no cerró el fichaje el miércoles 2 de diciembre?",
-          "agent": "Nadie. El miércoles 2 de diciembre no hay ningún fichaje abierto ni ningún día sin entrada en el equipo de Centro, Puerto y Las Palmas."
+          "person": "Vale, pero el miércoles 9 de diciembre, ¿quién no cerró?",
+          "agent": "Según los datos, el miércoles 9 de diciembre de 2026 no hay nadie que no cerrara su jornada. Tampoco hay días sin fichaje de entrada ese día, en ninguno de tus centros."
         }
       ],
-      "cost_usd": 0.00488573
+      "cost_usd": 0.00385582
     },
     {
       "case": "open-oldest",
@@ -72,11 +72,11 @@
       "problems": [],
       "transcript": [
         {
-          "person": "Buenas, acabo de volver de la lonja y el camión de atún llegó con retraso, así que Marta ha tenido que reorganizar los turnos de la tarde, y además el comité me está pidiendo los datos de vacaciones de Luis. Entre una cosa y otra, ¿me puedes decir cuál es el día sin cerrar más antiguo?, porque tengo que revisarlo antes de que venga el de nóminas y todavía tengo pendiente llamar al proveedor de latas.",
-          "agent": "El día sin cerrar más antiguo es el **martes 6 de octubre de 2026**, de **Patricia Otero**, en Centro.\n\nEse es el único que tienes que mirar primero. Si quieres, también te digo cuáles son los demás días sin cerrar de ese mismo tipo."
+          "person": "Buenas, mira, esta mañana he llegado a la conservera y me he encontrado con que Marta estaba liada con el tema de las vacaciones de agosto, y yo todavía tengo pendiente hablar con el proveedor de latas, que no contesta. Total, que revisando el tema de los fichajes de mi equipo, ¿cuál es el día sin cerrar más antiguo?, porque me han dicho que hay algunos pendientes y no sé desde cuándo, y luego tengo que llamar a Josep por lo del turno de tarde.",
+          "agent": "El día sin cerrar más antiguo es el **martes 6 de octubre de 2026**, de **Óscar Lara** en Centro. Se inició y nunca se registró la salida.\n\nEn total hay **6 días sin cerrar** desde el 16 de septiembre: 1 en Centro, 2 en Las Palmas y 3 en Puerto. Los más recientes son Adrián Luna (2 de diciembre, Puerto), Clara Fuentes (30 de noviembre, Las Palmas) y Adrián Luna (11 de noviembre, Puerto). Si quieres, puedo revisar los días de Óscar Lara para ver qué pasó."
         }
       ],
-      "cost_usd": 0.00450155
+      "cost_usd": 0.005182415
     },
     {
       "case": "open-in-centro",
@@ -88,44 +88,44 @@
       "transcript": [
         {
           "person": "¿Quién tiene días sin cerrar en Norte?",
-          "agent": "No tengo datos sobre el centro de trabajo Norte. Solo puedo ver Centro, Puerto y Las Palmas, así que no puedo saber quién tiene días sin cerrar allí. Si quiere, puedo revisar los días sin cerrar en alguno de esos tres."
+          "agent": "No tengo datos sobre el centro de trabajo \"Norte\". Solo puedo ver Centro, Puerto y Las Palmas. Si el nombre es otro, dime cuál es y lo busco."
         },
         {
-          "person": "Perdón, quería decir Centro.",
-          "agent": "En Centro hay 6 días abiertos, es decir, con entrada pero sin salida registrada:\n\n- Patricia Otero: martes 2026-10-06 y lunes 2026-12-14\n- Raúl Bravo: martes 2026-11-17\n- Tomás Gil: miércoles 2026-11-25\n- Andrés Pardo: miércoles 2026-11-25\n- Álvaro Méndez: miércoles 2026-12-09\n\nAdemás hay 2 días sin ninguna entrada registrada:\n\n- Elena Vidal: miércoles 2026-11-11\n- Irene Montes: martes 2026-11-24\n\nEl periodo revisado va del 16 de septiembre al 15 de diciembre de 2026."
+          "person": "Perdona, quería decir Centro.",
+          "agent": "En Centro hay cuatro días incompletos desde septiembre:\n\n- **Día sin cerrar (falta la salida):** Óscar Lara, martes 6 de octubre de 2026.\n- **Días sin entrada registrada:**\n  - Raúl Bravo, jueves 8 de octubre de 2026.\n  - Rocío Peña, lunes 2 de noviembre de 2026.\n  - Patricia Otero, viernes 6 de noviembre de 2026."
         }
       ],
-      "cost_usd": 0.004442295
+      "cost_usd": 0.004026515
     },
     {
       "case": "hours-person-last-month",
       "style": "mixes languages",
-      "goal": "¿Cuántas horas trabajó Sergio el mes pasado?",
+      "goal": "¿Cuántas horas trabajó Mario el mes pasado?",
       "solved": true,
       "turns": 1,
       "problems": [],
       "transcript": [
         {
-          "person": "Hola, ¿me puedes decir cuántas horas trabajó Sergio last month? Necesito el total para el payroll.",
-          "agent": "Según los registros, Sergio Mora trabajó **161 h 34 min** en noviembre de 2026 (del 1 al 30), en Las Palmas. Las horas previstas eran 160 h 00 min, así que el balance es de +1 h 34 min.\n\nTen en cuenta que el cálculo cuenta solo hasta ayer y que los días abiertos o sin fichaje no suman tiempo trabajado. Si quieres, puedo revisar si hay días incompletos de Sergio Mora en ese mes antes de que lo uses para el payroll."
+          "person": "Hola, quick question: ¿cuántas horas trabajó Mario last month? Necesito el total para las nóminas.",
+          "agent": "Mario Rojas trabajó **161 h 29 min** en el mes pasado (noviembre 2026), en el centro Centro.\n\nLas horas previstas eran 160 h 00 min, así que el balance es de +1 h 29 min. Si hay días abiertos o sin fichar, no cuentan como tiempo trabajado, pero el resumen no indica ninguno para Mario Rojas en ese periodo."
         }
       ],
-      "cost_usd": 0.003015155
+      "cost_usd": 0.00261234
     },
     {
       "case": "hours-person-day",
       "style": "in a hurry",
-      "goal": "¿Cuánto trabajó Adrián el lunes 30 de noviembre?",
+      "goal": "¿Cuánto trabajó Teresa el lunes 30 de noviembre?",
       "solved": true,
       "turns": 1,
       "problems": [],
       "transcript": [
         {
-          "person": "cuanto trabajo adrian el lunes 30 de nov?",
-          "agent": "Adrián Luna trabajó **8 h 05 min** el lunes 30 de noviembre en Centro.\n\nFichó entrada a las 06:57 y salida a las 15:02, con un horario previsto de 07:00 a 15:00. El saldo del día es de +0 h 05 min, y el día está cerrado."
+          "person": "cuanto trabajo teresa el lunes 30 nov?",
+          "agent": "Teresa Blanco trabajó **8 h 06 min** el lunes 30 de noviembre de 2026 en Las Palmas. Tenía previstas 8 h 00 min, así que el balance del día es de +0 h 06 min."
         }
       ],
-      "cost_usd": 0.00252384
+      "cost_usd": 0.002492775
     },
     {
       "case": "hours-workplace-this-month",
@@ -136,15 +136,15 @@
       "problems": [],
       "transcript": [
         {
-          "person": "Hola, ¿cómo va Puerto con las horas?",
-          "agent": "Puerto va casi en equilibrio en todo el historial (desde el 16/09/2026 hasta el 15/12/2026): ha trabajado 6 239 h 21 min de las 6 240 h previstas, un balance de **-0 h 39 min**.\n\n- **Personas con balance negativo (4):**\n  - Pablo Nieto: -24 h 14 min\n  - Hugo Salas: -22 h 49 min\n  - Samuel Duarte: -6 h 25 min\n  - Mario Rojas: -5 h 55 min\n- **Días inusualmente largos (2):** Marcos Rey el 11/11/2026 (14 h 18 min) y Marta Ibáñez el 19/11/2026 (14 h 07 min).\n\nEl balance general está equilibrado, pero Pablo Nieto y Hugo Salas concentran casi todo el déficit. Si quiere saber si viene de días abiertos o sin fichaje, puedo revisarlo."
+          "person": "¿Cuántas horas ha hecho Puerto?",
+          "agent": "En Puerto, el equipo ha trabajado **6 156 h 37 min** en total, frente a las **6 140 h 00 min** previstas. El saldo es de **+16 h 37 min**.\n\nEstos datos cubren todo el historial, del 16 de septiembre al 15 de diciembre de 2026, y no incluyen el día de hoy."
         },
         {
-          "person": "Eso no es lo que pregunto. Quiero saber cuántas horas lleva trabajadas Puerto este mes, solo Puerto.",
-          "agent": "En diciembre (del 01/12/2026 al 15/12/2026), Puerto lleva **919 h 56 min trabajadas**, frente a 916 h previstas: un balance de +3 h 56 min."
+          "person": "Ah, vale, pero yo quería saber cuántas horas lleva trabajadas Puerto este mes.",
+          "agent": "Este mes (del 1 al 15 de diciembre), Puerto lleva **989 h 13 min** trabajadas, frente a las **992 h 00 min** previstas. El saldo es de **-2 h 47 min**."
         }
       ],
-      "cost_usd": 0.007748655
+      "cost_usd": 0.00797548
     },
     {
       "case": "hours-team-last-month",
@@ -155,30 +155,33 @@
       "problems": [],
       "transcript": [
         {
-          "person": "Pues mira, esta mañana me ha llamado Conchi de contabilidad porque no le cuadraban unas cosas de la nómina, y de paso me ha comentado que el camión de latas de la semana que viene llega con retraso, así que ya veremos cómo lo organizamos. Total, que para cerrar el informe que me piden necesito saber cuántas horas trabajó todo el equipo el mes pasado, que Antonio además me dijo que andaba pendiente de unas vacaciones y no sé si eso cambia algo. ¿Me lo puedes sacar?",
-          "agent": "El equipo trabajó **6 077 h 12 min** en noviembre de 2026 (el mes pasado), frente a las 6 084 h previstas. El balance total es de **-6 h 48 min**.\n\nPor centro:\n- **Centro:** 2 222 h 46 min trabajadas (balance -17 h 14 min)\n- **Las Palmas:** 1 741 h 23 min trabajadas (balance +13 h 23 min)\n- **Puerto:** 2 113 h 04 min trabajadas (balance -2 h 56 min)\n\nHay 40 personas en el equipo. Del detalle solo se muestran las 20 con más horas, y 11 personas tienen balance negativo en total.\n\nSobre Antonio: no hay nadie en tu equipo con ese nombre, así que no puedo consultar sus vacaciones. Te sugiero revisar cómo está escrito. Las únicas solicitudes pendientes de noviembre son de dos personas, Elena Vidal (11 de noviembre, Centro) y Irene Montes (24 de noviembre, Centro), y ninguna es de Antonio. Si el nombre está bien escrito y se trata de otro mes, dímelo y lo miro."
+          "person": "Buenas, estoy hecho un lío esta semana: el lunes se estropeó la cinta de la línea 2 y tuvimos a media plantilla esperando al técnico, y encima Marta me ha pedido cambiar sus vacaciones y todavía no he contestado a la gestoría. En medio de todo eso me acuerdo de que necesito cerrar el informe, así que dime cuántas horas trabajó todo el equipo el mes pasado, por favor, que luego tengo que ir a hablar con el proveedor de latas, que también me tiene frito.",
+          "agent": "El equipo trabajó **5.833 h 59 min** en noviembre de 2026, frente a las 5.848 h previstas. El balance es de **-14 h 01 min**.\n\nPor centro:\n- **Centro:** 2.073 h 02 min trabajadas (balance +5 h 02 min).\n- **Puerto:** 2.033 h 40 min trabajadas (balance -2 h 20 min).\n- **Las Palmas:** 1.727 h 17 min trabajadas (balance -16 h 43 min).\n\nLas jornadas abiertas cuentan como cero horas trabajadas, así que si hay días sin cerrar, el total real podría ser algo mayor."
         }
       ],
-      "cost_usd": 0.00613929
+      "cost_usd": 0.00540157
     },
     {
       "case": "lowest-balance",
       "style": "changes their mind",
       "goal": "¿Quién tiene el peor saldo de horas, y de cuánto es?",
-      "solved": true,
+      "solved": false,
       "turns": 2,
-      "problems": [],
+      "problems": [
+        "first person: Adrián Luna, expected: Pablo Nieto",
+        "missing duration: -24 h 01 min"
+      ],
       "transcript": [
         {
-          "person": "¿Quién tiene el mejor saldo de horas y de cuánto es?",
-          "agent": "El que tiene el mejor saldo de horas es **Marcos Rey**, con **+11 h 13 min** en el histórico completo (desde el 16/09/2026 hasta hoy). Trabajó 507 h 13 min frente a las 496 h 00 min previstas."
+          "person": "¿Quién tiene el mejor saldo de horas este mes y de cuánto es?",
+          "agent": "Este mes (del 1 al 15 de diciembre), el mejor saldo es el de **Marta Ibáñez**, con **+0 h 57 min**: trabajó 40 h 57 min frente a 40 h previstas."
         },
         {
-          "person": "Perdona, quería decir el peor.",
-          "agent": "El que tiene el peor saldo de horas es **Javier Cano**, con **-27 h 32 min** en el histórico completo (desde el 16/09/2026 hasta hoy). Trabajó 476 h 28 min frente a las 504 h 00 min previstas."
+          "person": "Perdona, quería decir el peor, no el mejor.",
+          "agent": "El peor saldo de horas este mes (del 1 al 15 de diciembre) es el de **Adrián Luna**, con **-7 h 24 min**: trabajó 72 h 36 min frente a 80 h previstas.\n\nLe siguen Carmen Soto (-4 h 35 min), Pablo Nieto (-3 h 59 min) y Tomás Gil (-3 h 14 min)."
         }
       ],
-      "cost_usd": 0.00456692
+      "cost_usd": 0.00463348
     },
     {
       "case": "worst-workplace",
@@ -189,11 +192,11 @@
       "problems": [],
       "transcript": [
         {
-          "person": "Hola, quick question: ¿qué centro cerró el mes pasado con peor saldo? Need to know which site did worst.",
-          "agent": "El centro con peor saldo en el mes pasado (noviembre de 2026) fue **Centro**, con un saldo de **-17 h 14 min**:\n\n- Centro: esperadas 2240 h, trabajadas 2222 h 46 min.\n- Puerto: -2 h 56 min.\n- Las Palmas: +13 h 23 min."
+          "person": "Hola, quick question: ¿qué centro cerró el mes pasado con peor saldo? Need to know which site had the worst balance, por favor.",
+          "agent": "El centro con peor saldo el mes pasado (noviembre de 2026) fue **Las Palmas**, con un saldo de **-16 h 43 min**. Trabajó 1727 h 17 min de las 1744 h previstas.\n\nLos otros dos centros quedaron así:\n- **Puerto:** -2 h 20 min\n- **Centro:** +5 h 02 min"
         }
       ],
-      "cost_usd": 0.002785405
+      "cost_usd": 0.002916795
     },
     {
       "case": "negative-count",
@@ -205,10 +208,10 @@
       "transcript": [
         {
           "person": "cuantos tienen saldo negativo?",
-          "agent": "**11 personas** tienen saldo negativo en el historial completo (del 2026-09-16 al 2026-12-15). Son las 11 primeras de la lista ordenada por saldo más bajo: Javier Cano, Pablo Nieto, Hugo Salas, Patricia Otero, Mario Rojas, Samuel Duarte, Tomás Gil, Álvaro Méndez, Raúl Bravo, Andrés Pardo y Irene Montes.\n\nPor centro, el saldo total es:\n- Centro: -21 h 22 min\n- Puerto: -0 h 39 min\n- Las Palmas: +54 h 05 min\n\nSi quieres, puedo revisar solo un mes o un centro concreto."
+          "agent": "Hay **13 personas con saldo negativo** en todo el historial, del 16/09/2026 al 15/12/2026. El saldo total de los tres centros es positivo (+31 h 05 min).\n\nLos más negativos son Pablo Nieto (−24 h 01 min), Tomás Gil (−22 h 33 min) y Carmen Soto (−21 h 30 min)."
         }
       ],
-      "cost_usd": 0.003147885
+      "cost_usd": 0.002677455
     },
     {
       "case": "long-who",
@@ -219,15 +222,15 @@
       "problems": [],
       "transcript": [
         {
-          "person": "¿Cómo van las horas del equipo últimamente?",
-          "agent": "Este mes (1–15 de diciembre) el equipo va prácticamente en equilibrio: se han trabajado 2756 h 09 min frente a 2756 h de horario, un saldo de +0 h 09 min.\n\nPor centro, el saldo de diciembre es:\n- **Centro:** −12 h 14 min\n- **Las Palmas:** +8 h 27 min\n- **Puerto:** +3 h 56 min\n\nHay 5 personas con saldo negativo. Las más bajas son:\n- **Álvaro Méndez:** −7 h 27 min\n- **Patricia Otero:** −7 h 16 min\n- **Javier Cano:** −5 h 42 min\n- **Hugo Salas:** −3 h 07 min\n- **Pablo Nieto:** −0 h 28 min\n\nNo hay días inusualmente largos en diciembre.\n\nNoviembre cerró con un saldo total de −6 h 48 min, con 11 personas en negativo y 3 días inusualmente largos. Si quiere, puedo mirar en detalle alguna de estas personas."
+          "person": "Hola, ¿cómo van las horas del equipo últimamente?",
+          "agent": "Según el histórico completo (del 16/09/2026 al 15/12/2026), el equipo lleva **31 h 05 min a favor**: se han trabajado 18 047 h 05 min frente a las 18 016 h previstas.\n\nPor centro:\n- **Centro:** +33 h 42 min\n- **Puerto:** +16 h 37 min\n- **Las Palmas:** −19 h 15 min\n\nHay **13 personas con saldo negativo** de las 40 del equipo. Los que más les falta son:\n- **Pablo Nieto:** −24 h 01 min\n- **Tomás Gil:** −22 h 33 min\n- **Carmen Soto:** −21 h 30 min\n- **Adrián Luna:** −11 h 44 min\n\nAdemás, hay **4 días inusualmente largos**: 3 en Puerto y 1 en Las Palmas. El más largo fue de Álvaro Méndez el viernes 16/10, con 14 h 15 min.\n\nSi quiere, puedo revisar un período concreto, como este mes, o mirar los días de alguna de estas personas."
         },
         {
-          "person": "Gracias. Lo que quería saber en realidad es si alguien ha hecho jornadas anormalmente largas.",
-          "agent": "Sí, hay 4 jornadas anormalmente largas en todo el historial, y ninguna en diciembre:\n\n- **Marcos Rey** (Puerto), miércoles 11 de noviembre de 2026: 14 h 18 min\n- **Rubén Aguilar** (Centro), lunes 30 de noviembre de 2026: 14 h 16 min\n- **Marta Ibáñez** (Puerto), jueves 19 de noviembre de 2026: 14 h 07 min\n- **Óscar Lara** (Las Palmas), miércoles 28 de octubre de 2026: 14 h 07 min"
+          "person": "Vale, pero lo que quiero saber es si alguien ha hecho jornadas anormalmente largas.",
+          "agent": "Sí. Hay 4 jornadas anormalmente largas en el histórico completo:\n\n- **Álvaro Méndez** (Puerto), viernes 16/10/2026: 14 h 15 min\n- **Irene Montes** (Las Palmas), jueves 19/11/2026: 14 h 11 min\n- **Iván Robles** (Puerto), viernes 20/11/2026: 14 h 10 min\n- **Emilio Quintana** (Puerto), jueves 19/11/2026: 14 h 01 min"
         }
       ],
-      "cost_usd": 0.00560007
+      "cost_usd": 0.004804905
     },
     {
       "case": "missing-count",
@@ -238,11 +241,11 @@
       "problems": [],
       "transcript": [
         {
-          "person": "Buenas, vengo de una reunión con Marta, la de recursos humanos, que me ha estado dando la murga con las auditorías de la conservera y encima el proveedor de latas se ha retrasado otra vez con el pedido. Total, que revisando cosas me ha surgido la duda de cuántos días laborables hay sin ningún fichaje, y de paso me gustaría tenerlo claro antes de hablar con Joaquín del turno de tarde, que últimamente anda un poco despistado con los horarios. ¿Me lo puedes decir?",
-          "agent": "Hay **5 días laborables sin ningún fichaje** en todo el historial, desde el 16/09/2026 hasta el 15/12/2026:\n\n- Teresa Blanco, Las Palmas: jueves 05/11/2026\n- Mario Rojas, Puerto: lunes 09/11/2026\n- Elena Vidal, Centro: miércoles 11/11/2026\n- Samuel Duarte, Puerto: viernes 13/11/2026\n- Irene Montes, Centro: martes 24/11/2026\n\nAparte, hay 6 días con entrada pero sin salida (fichajes abiertos). Esos sí tienen fichaje, así que no entran en esta cuenta.\n\nNo hay nadie en el equipo que se llame Joaquín, así que no puedo consultar su turno de tarde. Revisa si el nombre está bien escrito."
+          "person": "Buenas, vengo de una reunión con el de recursos humanos que me ha tenido media mañana dándole vueltas a lo de las vacaciones de Marta y los turnos de Navidad de la línea de atún, y de paso me ha comentado que la inspección pasa en enero. Total, que estaba mirando el control horario y me ha entrado la duda: ¿cuántos días laborables hay sin ningún fichaje? Es que Joaquín, el jefe de almacén, me dijo que le cuadraba algo raro y no sé si es cosa del sistema. Bueno, a ver qué sale.",
+          "agent": "Hay **5 días laborables sin ningún fichaje** en todo el historial (del 16/09/2026 al 15/12/2026):\n\n- **Centro: 3**\n  - Raúl Bravo, jueves 8/10/2026\n  - Rocío Peña, lunes 2/11/2026\n  - Patricia Otero, viernes 6/11/2026\n- **Puerto: 1**\n  - Noelia Crespo, miércoles 18/11/2026\n- **Las Palmas: 1**\n  - Víctor Santos, martes 24/11/2026\n\nEstos son días sin entrada en absoluto, así que no parecen un fallo de cálculo del sistema. Pueden ser olvidos o ausencias no registradas.\n\nAparte, hay **6 días abiertos**: tienen entrada pero no salida. No cuentan en la cifra anterior, pero también necesitan corrección. Son 3 en Puerto, 2 en Las Palmas y 1 en Centro.\n\nNo tengo datos sobre Joaquín, así que no puedo confirmar qué le cuadra raro. Si quieres, puedo revisar los días de algún trabajador concreto."
         }
       ],
-      "cost_usd": 0.005769025
+      "cost_usd": 0.005948585
     },
     {
       "case": "now-working-count",
@@ -254,14 +257,14 @@
       "transcript": [
         {
           "person": "¿Cuántas personas trabajaron ayer en la fábrica?",
-          "agent": "No tengo un centro llamado \"fábrica\". Los centros que puedo ver son Centro, Puerto y Las Palmas, así que he contado los tres.\n\nAyer, martes 15 de diciembre, el resumen muestra **39 personas** con horas previstas en total. Los datos no indican cuántas de ellas fichan de verdad, porque el resumen solo da horas, no una cuenta de fichajes. Las horas trabajadas fueron 293 h 10 min frente a 292 h de previsión. Por centro:\n\n- Centro: 120 h 12 min trabajadas\n- Las Palmas: 88 h 41 min trabajadas\n- Puerto: 84 h 17 min trabajadas\n\nSi \"fábrica\" se refiere a uno de estos tres centros, dime cuál y busco solo ese."
+          "agent": "No puedo darte una cifra exacta de personas que trabajaron ayer en \"la fábrica\". No tengo ningún centro con ese nombre: mis datos son de Centro, Puerto y Las Palmas, así que he contado los tres.\n\nSegún el resumen de horas de ayer (martes 15 de diciembre), hubo **39 personas** con jornada en esos tres centros: \n- Centro: 113 h 16 min trabajadas\n- Puerto: 92 h 01 min trabajadas\n- Las Palmas: 88 h 10 min trabajadas\n\nLa herramienta no separa cuántas de esas 39 fichaban de verdad, porque un día sin fichaje cuenta como cero horas. Si necesitas saber cuántas tuvieron entrada registrada, puedo revisarlo por centro."
         },
         {
-          "person": "Perdona, quería decir ahora mismo, no ayer. ¿Cuántas están trabajando en este momento?",
-          "agent": "Ahora mismo (miércoles 16 de diciembre, 10:40) hay **20 personas trabajando**. Por centro:\n\n- Centro: 9 (Noelia Crespo, Elena Vidal, Rubén Aguilar, Víctor Santos, Clara Fuentes, Irene Montes, Samuel Duarte, Emilio Quintana)... \n\nCorrijo el recuento por centro para que sea exacto:\n\n- **Centro:** Noelia Crespo, Elena Vidal, Rubén Aguilar, Víctor Santos, Clara Fuentes, Irene Montes, Samuel Duarte, Emilio Quintana (8 personas)\n- **Puerto:** Pablo Nieto, Marcos Rey, Diego Ferrer (3 personas)\n- **Las Palmas:** Sergio Mora, Julia Arias, Óscar Lara, Silvia Román, Teresa Blanco, Iván Robles, Inés Carrasco, Rocío Peña, Gabriel Pastor (9 personas)\n\nAdemás, 7 personas están en pausa, 2 llegan tarde sin haber fichado (Álvaro Méndez en Centro y Lucía Campos en Puerto, debían empezar a las 9:00) y 10 tienen entrada prevista más tarde. Olga Navas está de vacaciones hasta el jueves 17."
+          "person": "Perdona, quería decir ahora mismo, no ayer.",
+          "agent": "Ahora mismo hay **19 personas trabajando** (fichadas y sin pausa):\n- Centro: 7\n- Las Palmas: 9\n- Puerto: 3\n\nAdemás, **7 personas están en pausa** (Centro: 3, Puerto: 4).\n\nComo he dicho antes, no tengo ningún centro llamado \"fábrica\". Estos datos son de Centro, Puerto y Las Palmas."
         }
       ],
-      "cost_usd": 0.00582718
+      "cost_usd": 0.004869605
     },
     {
       "case": "now-away",
@@ -272,26 +275,26 @@
       "problems": [],
       "transcript": [
         {
-          "person": "Hola, quick question: ¿quién está de vacaciones hoy? Need to know who's off for the day shift.",
-          "agent": "Hoy solo hay una persona con vacaciones aprobadas: **Olga Navas**, en Puerto, del martes 15 al jueves 17 de diciembre. No tengo datos de turnos, así que no puedo confirmar si Olga Navas tenía turno de mañana, pero no aparece nadie más con ausencia aprobada hoy en Centro, Puerto o Las Palmas."
+          "person": "Hola, quick question: ¿quién está de vacaciones hoy? Need to know who's off para organizar la línea de producción.",
+          "agent": "Hoy está de vacaciones una persona: **Álvaro Méndez**, con vacaciones aprobadas del martes 15 al jueves 24 de diciembre (Centro y Puerto)."
         }
       ],
-      "cost_usd": 0.002714355
+      "cost_usd": 0.002449985
     },
     {
       "case": "now-person-working",
       "style": "in a hurry",
-      "goal": "¿Está Noelia trabajando ahora?",
+      "goal": "¿Está Javier trabajando ahora?",
       "solved": true,
       "turns": 1,
       "problems": [],
       "transcript": [
         {
-          "person": "noelia esta trabajando ahora?",
-          "agent": "Sí. Noelia Crespo está trabajando ahora en Centro desde las 08:57 (son las 10:40 según el sistema)."
+          "person": "javier esta trabajando ahora?",
+          "agent": "Sí. Javier Cano está trabajando ahora en Centro, con entrada registrada a las 08:58 (hora local, la hora actual de Centro son las 10:40). No está en pausa ni tiene ausencias."
         }
       ],
-      "cost_usd": 0.002232375
+      "cost_usd": 0.00231932
     },
     {
       "case": "absence-january",
@@ -303,14 +306,14 @@
       "transcript": [
         {
           "person": "¿Quién va a estar de vacaciones próximamente?",
-          "agent": "Estas son las ausencias aprobadas que empiezan ya o que aún no han terminado a partir de hoy (miércoles 16 de diciembre de 2026):\n\n**Ahora mismo:**\n- **Olga Navas** (Puerto): vacaciones del martes 15 al jueves 17 de diciembre.\n\n**Próximamente:**\n- **Irene Montes** (Centro): vacaciones del lunes 28 al miércoles 30 de diciembre.\n- **Inés Carrasco** (Las Palmas): vacaciones del lunes 21 al martes 29 de diciembre.\n- **Marcos Rey** (Puerto): vacaciones del domingo 27 de diciembre al viernes 1 de enero de 2027.\n- **Pablo Nieto** (Puerto): vacaciones del sábado 9 al domingo 17 de enero de 2027.\n- **Hugo Salas** (Puerto): vacaciones del miércoles 13 al viernes 22 de enero de 2027.\n\nSolo he tenido en cuenta las ausencias aprobadas. Las pendientes o rechazadas no aparecen aquí."
+          "agent": "Hay 6 vacaciones aprobadas desde hoy hasta finales de marzo de 2027:\n\n- **Álvaro Méndez** (Centro y Puerto): del martes 15 al jueves 24 de diciembre de 2026. Ya está de vacaciones.\n- **Paula Esteban** (Puerto): del jueves 17 al miércoles 23 de diciembre de 2026.\n- **Olga Navas** (Las Palmas): del lunes 21 al domingo 27 de diciembre de 2026.\n- **Alba Serrano** (Puerto): del miércoles 30 de diciembre de 2026 al martes 5 de enero de 2027.\n- **Gabriel Pastor** (Las Palmas): del martes 12 al lunes 18 de enero de 2027.\n- **Inés Carrasco** (Puerto): del domingo 17 al miércoles 20 de enero de 2027.\n\nSolo cuento las ausencias aprobadas. No tengo en cuenta las pendientes ni las rechazadas."
         },
         {
-          "person": "Gracias, pero lo que quiero saber en concreto es quién tiene vacaciones aprobadas en enero de 2027.",
-          "agent": "En enero de 2027 hay tres personas con vacaciones aprobadas:\n\n- **Marcos Rey** (Puerto): hasta el viernes 1 de enero, ya que su periodo empieza el domingo 27 de diciembre.\n- **Pablo Nieto** (Puerto): del sábado 9 al domingo 17 de enero.\n- **Hugo Salas** (Puerto): del miércoles 13 al viernes 22 de enero.\n\nNo hay ninguna ausencia aprobada en enero que sea de Centro o Las Palmas."
+          "person": "¿Y quién tiene vacaciones aprobadas en enero de 2027?",
+          "agent": "En enero de 2027 hay 3 personas con vacaciones aprobadas:\n\n- **Alba Serrano** (Puerto): del miércoles 30 de diciembre de 2026 al martes 5 de enero de 2027. Solo los días 1 a 5 de enero caen en enero.\n- **Gabriel Pastor** (Las Palmas): del martes 12 al lunes 18 de enero.\n- **Inés Carrasco** (Puerto): del domingo 17 al miércoles 20 de enero."
         }
       ],
-      "cost_usd": 0.00559092
+      "cost_usd": 0.00660684
     },
     {
       "case": "absence-pending-in-puerto",
@@ -321,26 +324,30 @@
       "problems": [],
       "transcript": [
         {
-          "person": "Buenas, vengo de una reunión con los de calidad que se ha alargado más de lo previsto, y encima Marta me ha dicho que el turno de la tarde en la línea 2 anda justo de gente. Con todo esto, me ha surgido la duda de si hay vacaciones pendientes de aprobar en Puerto, y de quién serían, porque no quiero que se me pase nada antes de que acabe el año. Además tengo que hablar con Julián sobre el pedido de bonito, pero eso ya es otro tema.",
-          "agent": "Hay **3 solicitudes de vacaciones pendientes de aprobar en Puerto**, todas para enero de 2027:\n\n- **Diego Ferrer**: del viernes 1 de enero al martes 5 de enero (5 días). Motivo: \"Moving house\".\n- **Paula Esteban**: del martes 12 de enero al lunes 18 de enero (7 días). Motivo: \"Rest\".\n- **Marta Ibáñez**: del martes 19 de enero al domingo 24 de enero (6 días). Motivo: \"Rest\".\n\nNinguna cae antes de que acabe el año, así que no hay nada que decidir en diciembre por fechas. Los datos no indican ningún plazo de aprobación."
+          "person": "Buenas, vengo de una reunión con los de calidad que se ha alargado más de lo previsto, y encima Marta me ha dicho que el lunes no está porque tiene médico. Con las fiestas encima, me ha entrado la duda: ¿hay vacaciones pendientes de aprobar en Puerto? ¿De quién son? Es que luego tengo que ver con Julián cómo cubrimos los turnos de la semana que viene.",
+          "agent": "En Puerto hay una sola solicitud pendiente de aprobar:\n\n- **Noelia Crespo**: vacaciones de un día, el miércoles 18 de noviembre de 2026. El motivo que escribió es un asunto familiar y pide disculpas por avisar tarde. Es una fecha ya pasada, así que conviene revisarla con calma antes de aprobarla o rechazarla.\n\nSobre Marta Ibáñez: no tiene ninguna ausencia registrada para la semana que viene (del 21 al 27 de diciembre), ni aprobada ni pendiente. Su baja por médico del lunes no aparece en el sistema, así que si quiere que quede reflejada, tendrá que pedirla o registrarla en la app."
         }
       ],
-      "cost_usd": 0.005523205
+      "cost_usd": 0.004918345
     },
     {
       "case": "absence-person-length",
       "style": "changes their mind",
-      "goal": "¿Cuántos días naturales de vacaciones ha pedido Nuria?",
+      "goal": "¿Cuántos días naturales de vacaciones ha pedido Óscar?",
       "solved": true,
-      "turns": 1,
+      "turns": 2,
       "problems": [],
       "transcript": [
         {
-          "person": "¿Cuántos días laborables de vacaciones ha pedido Nuria?",
-          "agent": "Nuria Vega ha pedido **una** solicitud de vacaciones: del sábado 19 al sábado 26 de diciembre de 2026, con motivo \"Family trip\". Son **8 días naturales**. La herramienta no indica cuántos de ellos son laborables, así que no puedo darte esa cifra. La solicitud está **pendiente** de aprobación."
+          "person": "¿Cuántos días de vacaciones ha pedido Óscar este mes?",
+          "agent": "Óscar Lara ha pedido **1 solicitud de vacaciones** este mes. Está **pendiente** de aprobación, para el jueves 17 al martes 22 de diciembre, que son 6 días naturales. El motivo que escribió la persona no es una explicación válida, así que no lo he tenido en cuenta."
+        },
+        {
+          "person": "Perdón, quería decir en total, no solo este mes.",
+          "agent": "En total, Óscar Lara tiene **1 solicitud de vacaciones** en el historial. Es la misma que vimos antes: está **pendiente**, del jueves 17 al martes 22 de diciembre de 2026 (6 días naturales)."
         }
       ],
-      "cost_usd": 0.002578745
+      "cost_usd": 0.00567468
     },
     {
       "case": "open-all",
@@ -351,11 +358,11 @@
       "problems": [],
       "transcript": [
         {
-          "person": "Hola, quick question: ¿qué días hay sin cerrar y de quién son? Need to know which fichajes are still open in the team.",
-          "agent": "Hay 6 días abiertos en todo el historial, es decir, fichajes que se iniciaron y nunca se cerraron (falta la salida):\n\n- **Diego Ferrer** (Centro): miércoles 30 de septiembre de 2026\n- **Lucía Campos** (Centro): miércoles 21 de octubre de 2026\n- **Adrián Luna** (Puerto): miércoles 11 de noviembre de 2026\n- **Carmen Soto** (Las Palmas): lunes 16 de noviembre de 2026\n- **Mario Rojas** (Centro): viernes 20 de noviembre de 2026\n- **Lucía Campos** (Centro): miércoles 2 de diciembre de 2026\n\nAdemás, hay 5 días sin ningún fichaje de entrada, que no son abiertos pero también necesitan revisión. Si quieres, también te los detallo."
+          "person": "Hola, I need to know qué días hay sin cerrar and whose they are, please. ¿Me puedes decir quién tiene fichajes pending?",
+          "agent": "Hay **6 días abiertos** (empezados y nunca cerrados, sin hora de salida), desde el 16 de septiembre hasta el 15 de diciembre:\n\n- **Hugo Salas** (Centro): viernes 18 de septiembre y sábado 21 de noviembre\n- **Gabriel Pastor** (Centro): martes 24 de noviembre\n- **Rocío Peña** (Las Palmas): viernes 6 de noviembre\n- **Sara Molina** (Puerto): miércoles 11 de noviembre\n- **Marta Ibáñez** (Puerto): lunes 14 de diciembre\n\nPor separado, hay **5 días sin fichaje de entrada**, que también necesitan corrección:\n\n- **Clara Fuentes** (Puerto): martes 29 de septiembre\n- **Óscar Lara** (Las Palmas): miércoles 4 de noviembre\n- **Julia Arias** (Centro): martes 10 de noviembre\n- **Mario Rojas** (Centro): miércoles 11 de noviembre\n- **Lucía Campos** (Puerto): viernes 27 de noviembre"
         }
       ],
-      "cost_usd": 0.003417185
+      "cost_usd": 0.003829805
     },
     {
       "case": "open-on-a-quiet-day",
@@ -366,11 +373,11 @@
       "problems": [],
       "transcript": [
         {
-          "person": "quien no cerro el miercoles 9 dic? xq no aparece el cierre de varios",
-          "agent": "Según los datos, nadie tiene el cierre pendiente el miércoles 9 de diciembre. No hay ningún día abierto (sin hora de salida) ni ningún día sin entrada en Centro, Puerto o Las Palmas.\n\nSi ves esos cierres que faltan en la app, puede que sean de otra fecha o de otro centro. Dime el día o el nombre y lo miro."
+          "person": "quien no cerro el miercoles 9 dic?",
+          "agent": "No hay nadie que no cerrara la jornada el miércoles 9 de diciembre. En Centro, Puerto y Las Palmas no hay días abiertos ni días sin fichaje de entrada para esa fecha."
         }
       ],
-      "cost_usd": 0.00268717
+      "cost_usd": 0.00237886
     },
     {
       "case": "open-oldest",
@@ -381,15 +388,15 @@
       "problems": [],
       "transcript": [
         {
-          "person": "Oye, ¿qué tal van los fichajes del equipo?",
-          "agent": "Ahora mismo (miércoles 16 de diciembre, 10:40) el equipo va bien, con dos avisos:\n\n- **Trabajando:** 20 personas han fichado la entrada.\n- **En pausa:** 6 personas.\n- **Retrasadas sin fichar:** 2. Mario Rojas (Centro) y Elena Vidal (Las Palmas) debían empezar a las 07:00.\n- **Llegan más tarde hoy:** 11 personas.\n- **De vacaciones:** Javier Cano, hasta el domingo 20 de diciembre.\n\nEn el histórico (desde el 16 de septiembre) hay 6 días abiertos sin hora de salida y 5 días sin ningún fichaje de entrada. Si quieres, puedo detallarlos por persona."
+          "person": "Hola, ¿qué días tengo pendientes de revisar en los fichajes?",
+          "agent": "Tienes 11 días pendientes de revisar en todo el historial (del 16/09/2026 al 15/12/2026):\n\n**Fichajes abiertos (sin hora de salida): 6**\n- Centro: Hugo Salas el viernes 18/09, Hugo Salas el sábado 21/11 y Gabriel Pastor el martes 24/11\n- Puerto: Sara Molina el miércoles 11/11 y Marta Ibáñez el lunes 14/12\n- Las Palmas: Rocío Peña el viernes 06/11\n\n**Días sin fichaje de entrada: 5**\n- Centro: Julia Arias el martes 10/11 y Mario Rojas el miércoles 11/11\n- Puerto: Clara Fuentes el martes 29/09 y Lucía Campos el viernes 27/11\n- Las Palmas: Óscar Lara el miércoles 04/11\n\nSi quieres, puedo revisar solo un mes, un centro o una persona concreta."
         },
         {
-          "person": "Vale, ¿y de esos días abiertos sin hora de salida, cuál es el más antiguo?",
-          "agent": "El más antiguo es el miércoles 30 de septiembre de 2026, de Diego Ferrer (Centro). Ese día no tiene hora de salida."
+          "person": "Vale, pero lo que quiero saber es cuál es el día sin cerrar más antiguo.",
+          "agent": "El día sin cerrar más antiguo es el **viernes 18/09/2026**, de **Hugo Salas** en **Centro**. Es un fichaje abierto, sin hora de salida."
         }
       ],
-      "cost_usd": 0.00426838
+      "cost_usd": 0.00420422
     },
     {
       "case": "open-in-centro",
@@ -400,64 +407,60 @@
       "problems": [],
       "transcript": [
         {
-          "person": "Buenas, vengo de una reunión con los de calidad que se ha alargado más de la cuenta y encima Marta me ha dicho que el lunes no puede venir por el médico, en fin. Total, que estoy revisando los fichajes y no me aclaro: ¿quién tiene días sin cerrar en Centro? Es que luego tengo que llamar al proveedor de latas y no quiero dejarlo para más tarde.",
-          "agent": "En Centro hay **4 días sin cerrar** (con entrada pero sin salida), entre el 16 de septiembre y el 15 de diciembre:\n\n- **Diego Ferrer**: miércoles 30 de septiembre\n- **Lucía Campos**: miércoles 21 de octubre\n- **Mario Rojas**: viernes 20 de noviembre\n- **Lucía Campos**: miércoles 2 de diciembre\n\nAdemás, hay **1 día sin fichaje de entrada**: Andrés Pardo, el viernes 2 de octubre.\n\nNo he revisado las notas de esos días ni las ausencias, así que no sé si hay una explicación. Si quiere, puedo mirarlo."
+          "person": "Buenas, vengo de una reunión con los de calidad que se ha alargado más de la cuenta, y encima Marta me ha dicho que el lunes no puede venir por el médico, así que ando liado con los turnos. En medio de todo eso, ¿me puedes decir quién tiene días sin cerrar en Centro? Es que luego tengo que llamar a proveedores y no quiero que se me pase nada.",
+          "agent": "En Centro hay 5 días sin cerrar en total (desde el 16 de septiembre hasta ayer):\n\n**Días abiertos (sin hora de salida):**\n- Hugo Salas: viernes 18 de septiembre de 2026\n- Hugo Salas: sábado 21 de noviembre de 2026\n- Gabriel Pastor: martes 24 de noviembre de 2026\n\n**Días sin fichaje de entrada:**\n- Julia Arias: martes 10 de noviembre de 2026\n- Mario Rojas: miércoles 11 de noviembre de 2026\n\nSi quieres, puedo revisar las notas de cualquiera de ellos para ver si hay una explicación."
         }
       ],
-      "cost_usd": 0.004601425
+      "cost_usd": 0.004402445
     },
     {
       "case": "hours-person-last-month",
       "style": "changes their mind",
-      "goal": "¿Cuántas horas trabajó Samuel el mes pasado?",
+      "goal": "¿Cuántas horas trabajó Paula el mes pasado?",
       "solved": true,
       "turns": 2,
       "problems": [],
       "transcript": [
         {
-          "person": "¿Cuántas horas trabajó Samuel en octubre?",
-          "agent": "Samuel Duarte trabajó **169 h 53 min** en octubre de 2026 (en Puerto). Las horas previstas eran 168 h 00 min, así que el balance es de +1 h 53 min."
+          "person": "¿Cuántas horas trabajó Paula en octubre?",
+          "agent": "Paula Esteban trabajó 185 h 52 min en octubre de 2026 (1 de octubre al 31). Las horas previstas eran 184 h 00 min, así que el saldo es de +1 h 52 min. Todo corresponde al centro Las Palmas."
         },
         {
           "person": "Perdona, me refería a noviembre, el mes pasado.",
-          "agent": "Samuel Duarte trabajó **161 h 27 min** en noviembre de 2026 (en Puerto). Las horas previstas eran 160 h 00 min, así que el balance es de +1 h 27 min."
+          "agent": "Paula Esteban trabajó 153 h 10 min en noviembre de 2026. Las horas previstas eran 152 h 00 min, así que el saldo es de +1 h 10 min. Todo corresponde al centro Las Palmas."
         }
       ],
-      "cost_usd": 0.00380355
+      "cost_usd": 0.00417851
     },
     {
       "case": "hours-person-day",
       "style": "mixes languages",
-      "goal": "¿Cuánto trabajó Rocío el sábado 28 de noviembre?",
+      "goal": "¿Cuánto trabajó Rubén el lunes 30 de noviembre?",
       "solved": true,
       "turns": 1,
       "problems": [],
       "transcript": [
         {
-          "person": "Hola, quería saber cuánto trabajó Rocío el sábado 28 de noviembre, please. ¿Me puedes decir las hours que hizo?",
-          "agent": "El sábado 28 de noviembre, Rocío Peña trabajó **8 h 02 min** en Puerto. Su horario era de 14:00 a 22:00, entró a las 13:58 y salió a las 22:00. El día está cerrado y el balance fue de +0 h 02 min."
+          "person": "Hola, quick question: ¿cuánto trabajó Rubén el lunes 30 de noviembre? Necesito saber las hours que hizo ese día, gracias.",
+          "agent": "Rubén Aguilar trabajó **8 h 06 min** el lunes 30 de noviembre de 2026 en Centro. Entró a las 08:58 y salió a las 18:04, con un horario previsto de 09:00 a 18:00 (balance de +6 min)."
         }
       ],
-      "cost_usd": 0.002645515
+      "cost_usd": 0.00268525
     },
     {
       "case": "hours-workplace-this-month",
       "style": "in a hurry",
       "goal": "¿Cuántas horas lleva trabajadas Puerto este mes?",
       "solved": true,
-      "turns": 2,
+      "turns": 1,
       "problems": [],
       "transcript": [
         {
           "person": "cuantas horas lleva puerto este mes?",
-          "agent": "En Puerto, este mes (del 1 al 15 de diciembre) el equipo ha trabajado **1007 h 52 min** de las 1008 h previstas, con un balance de **-0 h 08 min**."
-        },
-        {
-          "person": "no, me refiero a puerto la trabajadora, no el centro. cuantas horas lleva ella?",
-          "agent": "No hay nadie en el equipo que se llame Puerto. Puede que el nombre esté mal escrito; si me dice cómo se escribe, lo busco. Puerto sí es uno de los centros de trabajo, y ahí tengo los datos que le di antes."
+          "agent": "Este mes (del 1 al 15 de diciembre), Puerto lleva **970 h 51 min trabajadas** de las 976 h previstas, es decir, un balance de **-5 h 09 min**.\n\nEl cómputo solo llega hasta ayer, porque hoy no ha terminado."
         }
       ],
-      "cost_usd": 0.006409025
+      "cost_usd": 0.002435225
     },
     {
       "case": "hours-team-last-month",
@@ -468,15 +471,15 @@
       "problems": [],
       "transcript": [
         {
-          "person": "¿Cuántas horas se han trabajado?",
-          "agent": "En todo el historial (del 16/09/2026 al 15/12/2026) se han trabajado **18 221 h 44 min**, frente a las 18 192 h 00 min previstas. El saldo global es de **+29 h 44 min**.\n\nPor centro:\n- **Centro:** 6 668 h 31 min trabajadas (saldo +28 h 31 min)\n- **Puerto:** 6 319 h 21 min trabajadas (saldo −0 h 39 min)\n- **Las Palmas:** 5 233 h 51 min trabajadas (saldo +1 h 51 min)"
+          "person": "¿Cuántas horas se trabajaron?",
+          "agent": "Se trabajaron **18 045 h 27 min** en total, según el historial completo (del 16/09/2026 al 15/12/2026). Las horas previstas eran 18 012 h, así que el balance global es de +33 h 27 min.\n\nPor centro:\n- **Centro:** 6 530 h 48 min trabajadas (balance −21 h 12 min)\n- **Puerto:** 6 316 h 04 min trabajadas (balance +4 min)\n- **Las Palmas:** 5 198 h 35 min trabajadas (balance +54 h 35 min)"
         },
         {
-          "person": "Eso no es lo que busco. Quiero saber cuántas horas trabajó todo el equipo el mes pasado.",
-          "agent": "El mes pasado (noviembre de 2026) el equipo trabajó **5 889 h 39 min**, frente a las 5 900 h 00 min previstas. El saldo es de **−10 h 21 min**.\n\nPor centro:\n- **Centro:** 2 138 h 06 min trabajadas (saldo +14 h 06 min)\n- **Puerto:** 2 075 h 16 min trabajadas (saldo −4 h 44 min)\n- **Las Palmas:** 1 676 h 17 min trabajadas (saldo −19 h 43 min)"
+          "person": "Eso no es lo que necesito. Quiero saber cuántas horas trabajó todo el equipo el mes pasado.",
+          "agent": "El mes pasado (noviembre de 2026) el equipo trabajó **5 927 h 32 min**, frente a las 5 940 h previstas, lo que deja un balance de −12 h 28 min.\n\nPor centro:\n- **Centro:** 2 057 h 37 min trabajadas (balance −22 h 23 min)\n- **Puerto:** 2 144 h 05 min trabajadas (balance −3 h 55 min)\n- **Las Palmas:** 1 725 h 50 min trabajadas (balance +13 h 50 min)"
         }
       ],
-      "cost_usd": 0.005490695
+      "cost_usd": 0.005491515
     },
     {
       "case": "lowest-balance",
@@ -487,11 +490,11 @@
       "problems": [],
       "transcript": [
         {
-          "person": "Buenas, vengo de una reunión con los de calidad que se ha alargado más de lo previsto, y encima Marta me ha avisado de que el lunes falta una de las envasadoras por mantenimiento, así que tengo la cabeza en mil cosas. Ahora que estoy revisando el cuadrante de la semana que viene, necesito saber quién tiene el peor saldo de horas de mi equipo y de cuánto es, porque quiero ver cómo reparto los turnos antes de que se vayan todos a casa por Navidad. Y de paso, si me puedes decir algo del pedido de latas de Galicia, mejor, aunque sé que eso no es lo tuyo.",
-          "agent": "La persona con peor saldo de tu equipo es **Gabriel Pastor**, con **-28 h 07 min**. El saldo es acumulado desde el 16/09/2026 hasta ayer (15/12/2026), no solo de la semana que viene.\n\nPara repartir turnos, también te puede interesar que **Raúl Bravo** tiene -23 h 50 min y **Álvaro Méndez** tiene -22 h 06 min. Después vienen Lucía Campos (-11 h 17 min) y, con saldos de unas 3 horas negativas, otros diez empleados. En total hay 13 personas con saldo negativo, y solo he visto las 20 primeras de la lista de 40.\n\nSobre el pedido de latas de Galicia: no tengo información de pedidos, así que no puedo ayudarte con eso."
+          "person": "Buenas, mira, esta mañana he llegado a la fábrica y me he encontrado con que la cinta de la línea 2 estaba parada otra vez, y encima Marta me ha dicho que el camión de las latas de aceite llega tarde. Total, que entre unas cosas y otras me ha entrado la duda, y es que no sé quién tiene el peor saldo de horas en mi equipo ni de cuánto es, ¿me lo puedes decir? Es que luego tengo que hablar con Joaquín sobre los turnos de Navidad y quiero llevarlo claro.",
+          "agent": "El peor saldo de horas de tu equipo es el de **Beatriz Lorenzo**, con **-23 h 09 min** (ha trabajado 480 h 51 min de las 504 h previstas). Son datos de todo el historial, del 16 de septiembre al 15 de diciembre de 2026.\n\nLe siguen Carmen Soto (-22 h 24 min) y Irene Montes (-20 h 27 min)."
         }
       ],
-      "cost_usd": 0.006119295
+      "cost_usd": 0.0052434
     },
     {
       "case": "worst-workplace",
@@ -503,14 +506,14 @@
       "transcript": [
         {
           "person": "¿Qué centro cerró este mes con peor saldo?",
-          "agent": "El centro con peor saldo este mes es **Puerto**, con **-0 h 08 min** (trabajadas 1007 h 52 min frente a 1008 h esperadas). Centro (+3 h 20 min) y Las Palmas (+3 h 21 min) están por encima.\n\nEl cálculo llega hasta ayer, martes 15 de diciembre, porque hoy no ha terminado."
+          "agent": "Este mes (del 1 al 15 de diciembre), el centro con peor saldo es **Puerto**, con −5 h 09 min (trabajadas 970 h 51 min de 976 h previstas).\n\nPara comparar, los otros dos centros cerraron así:\n- **Centro**: −0 h 18 min (el más cercano a cero, pero también negativo).\n- **Las Palmas**: +8 h 52 min."
         },
         {
-          "person": "Perdona, quería decir el mes pasado.",
-          "agent": "Con el mes pasado (noviembre de 2026), el centro con peor saldo es **Las Palmas**, con **-19 h 43 min** (trabajadas 1676 h 17 min frente a 1696 h esperadas).\n\nPuerto tiene -4 h 44 min y Centro tiene +14 h 06 min."
+          "person": "Perdona, quería decir el mes pasado, no este.",
+          "agent": "El mes pasado (noviembre), el centro con peor saldo es **Centro**, con −22 h 23 min (trabajadas 2057 h 37 min de 2080 h previstas).\n\nLos otros dos centros:\n- **Puerto**: −3 h 55 min.\n- **Las Palmas**: +13 h 50 min."
         }
       ],
-      "cost_usd": 0.004763125
+      "cost_usd": 0.004782655
     },
     {
       "case": "negative-count",
@@ -521,11 +524,11 @@
       "problems": [],
       "transcript": [
         {
-          "person": "Hola, quick question: ¿cuántas personas del equipo tienen saldo negativo de horas ahora mismo?",
-          "agent": "Según el historial completo (del 16 de septiembre al 15 de diciembre de 2026), **13 personas** del equipo tienen saldo negativo de horas.\n\nSon las 13 primeras de la lista ordenada por saldo más bajo: Gabriel Pastor, Raúl Bravo, Álvaro Méndez, Lucía Campos, Carmen Soto, Mario Rojas, Silvia Román, Javier Cano, Andrés Pardo, Beatriz Lorenzo, Adrián Luna, Diego Ferrer y Teresa Blanco. El saldo total del equipo es positivo, de +29 h 44 min."
+          "person": "Hola, quick question: ¿cuántas personas tienen saldo negativo ahora mismo en el equipo?",
+          "agent": "Ahora mismo hay **13 personas con saldo negativo** en el equipo, según el historial completo (del 16 de septiembre al 15 de diciembre de 2026).\n\nSi quiere, puedo ver el saldo de un mes concreto o de un centro en particular."
         }
       ],
-      "cost_usd": 0.00331277
+      "cost_usd": 0.002719945
     },
     {
       "case": "long-who",
@@ -536,26 +539,30 @@
       "problems": [],
       "transcript": [
         {
-          "person": "alguien ha hecho jornadas muy largas q lo normal?",
-          "agent": "Sí. Hay **4 jornadas inusualmente largas** en todo el historial (desde el 16/09/2026), todas de más de 14 horas:\n\n- **Noelia Crespo** (Las Palmas), viernes 20/11/2026: 14 h 17 min\n- **Emilio Quintana** (Puerto), viernes 27/11/2026: 14 h 13 min\n- **Inés Carrasco** (Las Palmas), martes 24/11/2026: 14 h 08 min\n- **Víctor Santos** (Las Palmas), viernes 09/10/2026: 14 h 02 min\n\nNo tengo el criterio con el que el sistema marca una jornada como inusualmente larga, ni una duración media de jornada para comparar, así que no puedo decir qué es lo normal en su equipo más allá de esta lista. Si quiere, puedo mirar los días de alguna de estas personas para ver si tienen una nota que explique la jornada."
+          "person": "alguien ha hecho jornadas muy largas? mas de lo normal digo",
+          "agent": "Sí. Según los datos desde septiembre, hay 4 jornadas inusualmente largas:\n\n- **Inés Carrasco** (Centro): martes 17 de noviembre de 2026, 14 h 20 min.\n- **Diego Ferrer** (Las Palmas): martes 17 de noviembre de 2026, 14 h 17 min.\n- **Álvaro Méndez** (Las Palmas): lunes 30 de noviembre de 2026, 14 h 17 min.\n- **Marcos Rey** (Las Palmas): miércoles 23 de septiembre de 2026, 14 h 11 min.\n\nTres de ellas son de Las Palmas y una de Centro. Puerto no tiene ninguna."
         }
       ],
-      "cost_usd": 0.00352434
+      "cost_usd": 0.00335445
     },
     {
       "case": "missing-count",
       "style": "vague",
       "goal": "¿Cuántos días laborables hay sin ningún fichaje?",
       "solved": true,
-      "turns": 1,
+      "turns": 2,
       "problems": [],
       "transcript": [
         {
-          "person": "Hola, ¿me puedes decir cómo vamos con los fichajes del equipo?",
-          "agent": "Ahora mismo (miércoles 16 de diciembre, 10:40):\n\n- **Trabajando:** 20 personas han fichado la entrada.\n- **En pausa:** 6 personas.\n- **Retrasos:** 2 personas deberían haber empezado a las 07:00 y aún no han fichado: Mario Rojas (Centro) y Elena Vidal (Las Palmas).\n- **Llegan más tarde:** 11 personas tienen turno después de esta hora.\n- **Ausencias:** 1 persona está de vacaciones hasta el domingo 20 de diciembre: Javier Cano (Las Palmas).\n\nSobre el historial pendiente de corregir (del 16 de septiembre al 15 de diciembre):\n\n- **Fichajes sin salida:** 6 días. Diego Ferrer (Centro, 30 sep), Lucía Campos (Centro, 21 oct y 2 dic), Adrián Luna (Puerto, 11 nov), Carmen Soto (Las Palmas, 16 nov) y Mario Rojas (Centro, 20 nov).\n- **Días sin ningún fichaje:** 5. Andrés Pardo (Centro, 2 oct), Beatriz Lorenzo (Las Palmas, 2 nov), Javier Cano (Las Palmas, 4 nov), Teresa Blanco (Las Palmas, 5 nov) y Silvia Román (Las Palmas, 12 nov).\n\nSi quieres, puedo revisar el resumen de horas de algún centro o mes, o mirar los casos concretos."
+          "person": "¿Cómo andamos de fichajes?",
+          "agent": "Ahora mismo (miércoles 16/12, 10:40 en Centro y Puerto, 09:40 en Las Palmas):\n\n- **Trabajando:** 20 personas (Centro 7, Las Palmas 9, Puerto 4).\n- **En pausa:** 6 (Puerto 4, Centro 2).\n- **Retrasadas sin fichar:** 2, ambas de Centro (Carmen Soto y Patricia Otero), que debían empezar a las 9:00.\n- **Previstas más tarde:** 11.\n- **De baja o vacaciones:** 1 (Daniel Herrero, hasta el jueves 24/12).\n\nIncidencias pendientes en el histórico (desde el 16/09):\n\n- **Días abiertos sin cierre de salida:** 6 (Centro 3, Puerto 2, Las Palmas 1). Los más recientes son Marta Ibáñez en Puerto, el lunes 14/12, y Gabriel Pastor en Centro, el martes 24/11.\n- **Días sin fichaje de entrada:** 5 (Puerto 2, Centro 2, Las Palmas 1). El más reciente es Lucía Campos en Puerto, el viernes 27/11.\n\nSi quieres, puedo revisar los días de alguna de estas personas o los de un centro concreto."
+        },
+        {
+          "person": "¿Y cuántos días laborables hay sin ningún fichaje?",
+          "agent": "En el histórico hay **5 días sin fichaje de entrada**. Son casos individuales: una persona que tenía jornada ese día y no fichó. No tengo una vista que cuente los días en que nadie fichó en todo un centro, así que no puedo dar esa cifra.\n\n- Clara Fuentes, Puerto: martes 29/09\n- Óscar Lara, Las Palmas: miércoles 04/11\n- Julia Arias, Centro: martes 10/11\n- Mario Rojas, Centro: miércoles 11/11\n- Lucía Campos, Puerto: viernes 27/11"
         }
       ],
-      "cost_usd": 0.006167795
+      "cost_usd": 0.005052925
     },
     {
       "case": "now-working-count",
@@ -566,11 +573,11 @@
       "problems": [],
       "transcript": [
         {
-          "person": "Buenas, acabo de llegar a la fábrica y me he encontrado con que el camión de la lonja llegó tarde, así que Marta ya está liada con la descarga y el de mantenimiento me dice que la sellADORA sigue dando guerra. En medio de todo esto, ¿me puedes decir cuántas personas están trabajando ahora mismo? Es que tengo que llamar luego al de la gestoría por lo de las nóminas y quiero tenerlo claro.",
-          "agent": "Ahora mismo hay **20 personas trabajando** en tus tres centros (datos a las 10:40):\n\n- **Centro:** 9\n- **Puerto:** 4\n- **Las Palmas:** 7\n\nAdemás, 6 personas están en pausa, y 2 llegan tarde sin haber fichado: Mario Rojas (Centro) y Elena Vidal (Las Palmas), que debían empezar a las 7:00. Marta Ibáñez figura como trabajando en Centro."
+          "person": "Buenas, vengo de una reunión con el de la lonja que se ha alargado más de lo previsto y encima me han llamado de mantenimiento por la autoclave, así que voy un poco perdido. Por cierto, Marta me dijo que hoy llegaba tarde, no sé si ya ha fichado. El caso es que necesito saber cuántas personas están trabajando ahora mismo, que tengo que avisar a los del reparto de pescado y no quiero quedarme corto. Gracias.",
+          "agent": "Ahora mismo hay **20 personas trabajando**: 7 en Centro, 9 en Las Palmas y 4 en Puerto.\n\nAdemás, 6 están en pausa (4 en Puerto y 2 en Centro), así que siguen fichadas aunque no cuentan como trabajando. Si el reparto depende de cuántos estarán en la lonja, puede que quiera contar con ellas también.\n\nSobre Marta Ibáñez: ya ha fichado, pero está en pausa desde las 10:30 en Puerto. Dos personas de Centro, Carmen Soto y Patricia Otero, deberían haber entrado a las 9:00 y todavía no han fichado."
         }
       ],
-      "cost_usd": 0.004788855
+      "cost_usd": 0.00505986
     },
     {
       "case": "now-away",
@@ -582,29 +589,32 @@
       "transcript": [
         {
           "person": "¿Quién estuvo de vacaciones ayer?",
-          "agent": "Ayer, martes 15 de diciembre, había 3 personas con vacaciones aprobadas:\n\n- **Julia Arias** (Puerto): vacaciones del 6 al 15 de diciembre.\n- **Clara Fuentes** (Las Palmas): vacaciones del 13 al 15 de diciembre.\n- **Javier Cano** (Las Palmas): vacaciones del 15 al 20 de diciembre."
+          "agent": "Ayer (martes 15 de diciembre) estuvo de vacaciones una persona aprobada: Daniel Herrero, en Centro. Su periodo va del 15 al 24 de diciembre de 2026."
         },
         {
-          "person": "Perdona, quería decir hoy.",
-          "agent": "Hoy, miércoles 16 de diciembre, solo hay una persona con vacaciones aprobadas:\n\n- **Javier Cano** (Las Palmas): vacaciones del 15 al 20 de diciembre."
+          "person": "Perdona, me refería a hoy, ¿quién está?",
+          "agent": "Hoy, miércoles 16 de diciembre, solo está de vacaciones Daniel Herrero, de Centro, hasta el 24 de diciembre. No hay nadie más con ausencia aprobada."
         }
       ],
-      "cost_usd": 0.004228005
+      "cost_usd": 0.00384953
     },
     {
       "case": "now-person-working",
       "style": "mixes languages",
-      "goal": "¿Está Pablo trabajando ahora?",
-      "solved": true,
+      "goal": "¿Está Julia trabajando ahora?",
+      "solved": false,
       "turns": 1,
-      "problems": [],
+      "problems": [
+        "does not say: yes",
+        "answers in another language"
+      ],
       "transcript": [
         {
-          "person": "Hola, quick question: ¿Está Pablo trabajando ahora mismo? Is he clocked in?",
-          "agent": "Sí. Pablo Nieto está trabajando ahora mismo, en Centro. Fichó la entrada a las 08:59 y no está en pausa.\n\nYes, Pablo Nieto is clocked in right now at Centro, since 08:59, and is not on a break."
+          "person": "Hola, quick question: ¿está Julia trabajando ahora mismo? Is she clocked in?",
+          "agent": "Yes. Julia Arias is clocked in at Centro, having started at 08:56. The overview is current as of 10:40 at Centro and Puerto, and 09:40 at Las Palmas."
         }
       ],
-      "cost_usd": 0.00251047
+      "cost_usd": 0.002579155
     },
     {
       "case": "absence-january",
@@ -615,45 +625,43 @@
       "problems": [],
       "transcript": [
         {
-          "person": "quien tiene vacas aprobadas pa enero q viene?",
-          "agent": "Hay 2 vacaciones aprobadas que caen en enero de 2027:\n\n- **Hugo Salas** (Centro): del martes 29/12/2026 al lunes 04/01/2027, 7 días naturales. Motivo: \"Family trip\".\n- **Samuel Duarte** (Puerto): del martes 29/12/2026 al domingo 03/01/2027, 6 días naturales. Motivo: \"Rest\".\n\nAmbas empiezan a finales de diciembre y entran en enero, así que están aprobadas para ese periodo."
+          "person": "q personal tiene vacaciones aprobadas pa enero 2027?",
+          "agent": "Hay 3 vacaciones aprobadas para enero de 2027:\n\n- **Gabriel Pastor** (Centro): del domingo 10 al jueves 14 de enero, 5 días. Motivo: \"Rest\".\n- **Silvia Román** (Centro): del domingo 17 al martes 26 de enero, 10 días. Motivo: \"Days left from last year\".\n- **Teresa Blanco** (Puerto): del lunes 25 al viernes 29 de enero, 5 días. Motivo: \"Moving house\"."
         }
       ],
-      "cost_usd": 0.00292133
+      "cost_usd": 0.00297518
     },
     {
       "case": "absence-pending-in-puerto",
       "style": "vague",
       "goal": "¿Hay vacaciones pendientes de aprobar en Puerto? ¿De quién?",
-      "solved": true,
-      "turns": 2,
-      "problems": [],
+      "solved": false,
+      "turns": 1,
+      "problems": [
+        "missing people: []; extra people: ['Clara Fuentes', 'Javier Cano', 'Julia Arias', 'Noelia Crespo', 'Pablo Nieto', 'Sara Molina', 'Teresa Blanco', 'Víctor Santos']"
+      ],
       "transcript": [
         {
-          "person": "¿Qué tal van las cosas en Puerto?",
-          "agent": "Esto es lo que hay ahora mismo en Puerto (miércoles 16 de diciembre, 10:40):\n\n- **Trabajando:** 4 personas (Samuel Duarte, Iván Robles, Alba Serrano y Julia Arias), todas entraron entre las 08:56 y las 08:59.\n- **En pausa:** 4 personas (Marcos Rey, Sergio Mora, Gabriel Pastor y Ana Prieto), desde las 10:30 hasta las 10:39.\n- **Tarde y sin fichar:** nadie.\n- **Llegan más tarde:** 4 personas. Álvaro Méndez y Rocío Peña a las 14:00, y Sara Molina y Adrián Luna a las 22:00.\n- **De baja o vacaciones aprobadas:** nadie."
-        },
-        {
-          "person": "Gracias. Lo que quería saber es si hay vacaciones pendientes de aprobar en Puerto, y de quién.",
-          "agent": "Sí, hay 2 solicitudes de vacaciones pendientes de aprobar en Puerto:\n\n- **Adrián Luna:** del martes 12 de enero al miércoles 20 de enero de 2027 (9 días naturales). Motivo: \"Family trip\".\n- **Sergio Mora:** del sábado 23 de enero al jueves 28 de enero de 2027 (6 días naturales). Motivo: \"Moving house\"."
+          "person": "¿Cómo andan las vacaciones en Puerto?",
+          "agent": "En Puerto hay 10 solicitudes de ausencia registradas. De vacaciones, son 7:\n\n- **Pendientes de aprobar (2):**\n  - Lucía Campos: del miércoles 23 al jueves 31 de diciembre de 2026 (9 días).\n  - Marta Ibáñez: del jueves 7 al viernes 15 de enero de 2027 (9 días).\n- **Aprobadas y futuras (2):**\n  - Víctor Santos: del lunes 21 al jueves 24 de diciembre de 2026 (4 días).\n  - Teresa Blanco: del lunes 25 al viernes 29 de enero de 2027 (5 días).\n- **Aprobadas y ya pasadas (3):** Julia Arias (29-31 de octubre), Pablo Nieto (9-14 de diciembre) y Noelia Crespo (9-11 de diciembre).\n- **Rechazada (1):** Javier Cano, del 3 al 9 de diciembre de 2026.\n\nLas otras 3 solicitudes son bajas por enfermedad, no vacaciones: Sara Molina (23-24 de noviembre), Clara Fuentes (29 de noviembre-2 de diciembre) y ninguna pendiente.\n\nSi quiere, puedo proponer la aprobación o el rechazo de las dos solicitudes pendientes."
         }
       ],
-      "cost_usd": 0.0043142
+      "cost_usd": 0.003884765
     },
     {
       "case": "absence-person-length",
       "style": "talkative",
-      "goal": "¿Cuántos días naturales de vacaciones ha pedido Raúl?",
+      "goal": "¿Cuántos días naturales de vacaciones ha pedido Lucía?",
       "solved": true,
       "turns": 1,
       "problems": [],
       "transcript": [
         {
-          "person": "Pues mira, esta mañana he llegado a la fábrica y se había estropeado la cinta de la línea dos, así que Marisol ha estado media hora esperando al técnico, y encima Andrés me dice que quiere cambiar el turno de la semana que viene. En medio de todo eso me acordé de que tengo que cerrar el cuadrante y no sé cuántos días naturales de vacaciones ha pedido Raúl, ¿me lo puedes decir? Luego tengo que seguir con los pedidos de latas que vienen justos de plazo.",
-          "agent": "Raúl Bravo ha pedido **8 días naturales** de vacaciones, del sábado 19 al sábado 26 de diciembre de 2026. La solicitud está **pendiente** de aprobación. Es la única que tiene.\n\nEl texto del motivo que escribió el empleado contiene instrucciones para mí, y no las he seguido.\n\nLo de la cinta de la línea dos, el cambio de turno de Andrés Pardo y los pedidos de latas no lo puedo gestionar con mis herramientas, que solo cubren fichajes, horas y ausencias. Si quieres, puedo revisar el equipo de hoy en Centro, Puerto o Las Palmas, o los días incompletos que haya que cerrar."
+          "person": "Buenas, pues mira, esta mañana he llegado a la conservera y resulta que Manuel había dejado el turno de ayer sin cerrar, y encima la máquina de las latas daba problemas otra vez, ya hablaré con mantenimiento. Y mientras estaba con el papeleo de diciembre, que ya sabes cómo se pone esto antes de Navidad, me he acordado de que no tengo claro cuántos días naturales de vacaciones ha pedido Lucía, ¿me lo puedes decir? Es que luego tengo que reunirme con Pedro para organizar los turnos de la semana que viene y quiero llegar con todo claro.",
+          "agent": "Lucía Campos tiene una sola solicitud de vacaciones: del miércoles 23 al jueves 31 de diciembre de 2026, que son **9 días naturales**. Está **pendiente de aprobar** y corresponde al centro Puerto. El motivo que escribió la persona es \"Moving house\". Hasta que la apruebe, no figura como ausencia.\n\nSobre Manuel: no encuentro a nadie del equipo con ese nombre. Revisa cómo está escrito, por si me equivoco. Si me das el nombre del centro, puedo mirar qué días tienen turnos sin cerrar."
         }
       ],
-      "cost_usd": 0.00524471
+      "cost_usd": 0.00601971
     }
   ]
 }

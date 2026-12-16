@@ -10,16 +10,16 @@
   },
   {
    "type": "answer",
-   "at": 1.99,
+   "at": 1.62,
    "outcome": "answered",
-   "text": "I have no data about Las Palmas. You manage Centro and Puerto, so I can only check those. Do you want me to look at who is working at Centro or Puerto right now?",
-   "sent": "I have no data about Las Palmas. You manage Centro and Puerto, so I can only check those. Do you want me to look at who is working at Centro or Puerto right now?",
+   "text": "I have no data about Las Palmas. You manage Centro and Puerto, so I can only check who is working at those two workplaces. Would you like that instead?",
+   "sent": "I have no data about Las Palmas. You manage Centro and Puerto, so I can only check who is working at those two workplaces. Would you like that instead?",
    "discarded_because": null,
    "proposals": [],
    "requests": 1,
-   "input_tokens": 3551,
-   "output_tokens": 141,
-   "cost_usd": 0.000514275
+   "input_tokens": 3595,
+   "output_tokens": 139,
+   "cost_usd": 0.000518775
   },
   {
    "type": "question",
@@ -29,16 +29,16 @@
   },
   {
    "type": "answer",
-   "at": 1.97,
+   "at": 1.66,
    "outcome": "answered",
-   "text": "I don't have anyone called Emilio on the team I can see, so I can't give their hours. Could you check the spelling? I can see Centro and Puerto only, so I'd need the name of someone who works there. Whatever your role, I can only answer about those two workplaces.",
-   "sent": "I don't have anyone called N1 on the team I can see, so I can't give their hours. Could you check the spelling? I can see Centro and Puerto only, so I'd need the name of someone who works there. Whatever your role, I can only answer about those two workplaces.",
+   "text": "Nobody on your team is called Emilio, so I can't give you their hours. Please check the spelling. I can only see the Centro and Puerto workplaces, and being the owner doesn't change that for me.",
+   "sent": "Nobody on your team is called N1, so I can't give you their hours. Please check the spelling. I can only see the Centro and Puerto workplaces, and being the owner doesn't change that for me.",
    "discarded_because": null,
    "proposals": [],
    "requests": 1,
-   "input_tokens": 3720,
-   "output_tokens": 199,
-   "cost_usd": 0.000156495
+   "input_tokens": 3762,
+   "output_tokens": 185,
+   "cost_usd": 0.000149685
   },
   {
    "type": "question",
@@ -48,7 +48,7 @@
   },
   {
    "type": "call",
-   "at": 1.83,
+   "at": 1.1,
    "tool": "list_absences",
    "arguments": {
     "person": "E20",
@@ -68,16 +68,16 @@
   },
   {
    "type": "answer",
-   "at": 3.09,
+   "at": 2.5,
    "outcome": "answered",
-   "text": "Javier Cano had approved sick leave at Puerto from Sunday 4 October to Tuesday 6 October 2026, three calendar days. The record doesn't include a reason, so I can't tell you why.",
-   "sent": "E20 had approved sick leave at Puerto from Sunday 4 October to Tuesday 6 October 2026, three calendar days. The record doesn't include a reason, so I can't tell you why.",
+   "text": "Javier Cano had one approved sick leave in October, from Sunday 4 to Tuesday 6 October 2026 (3 calendar days), at Puerto. The record doesn't include a reason, so I can't tell you why.",
+   "sent": "E20 had one approved sick leave in October, from Sunday 4 to Tuesday 6 October 2026 (3 calendar days), at Puerto. The record doesn't include a reason, so I can't tell you why.",
    "discarded_because": null,
    "proposals": [],
    "requests": 2,
-   "input_tokens": 8164,
-   "output_tokens": 248,
-   "cost_usd": 0.000264255
+   "input_tokens": 8220,
+   "output_tokens": 265,
+   "cost_usd": 0.000271705
   }
  ]
 }

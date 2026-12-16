@@ -112,8 +112,8 @@ code.who { font: inherit; font-weight: 600; background: var(--label); color: #0f
   border: 1px solid var(--line); border-radius: 6px; background: var(--paper); font-size: .9375rem; padding-top: 1.25rem;
   background-image: radial-gradient(circle at center, var(--card) 0 4px, transparent 4.5px); background-size: 1.5rem 1.25rem; background-repeat: repeat-x;
 }
-.card > h3 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; padding: .625rem 1rem; font-size: 1.1875rem; }
-.card > h3 span { font: 400 .9375rem Barlow, sans-serif; color: var(--muted); font-variant-numeric: tabular-nums; }
+.card h3 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; padding: .625rem 1rem; font-size: 1.1875rem; }
+.card h3 span { font: 400 .9375rem Barlow, sans-serif; color: var(--muted); font-variant-numeric: tabular-nums; }
 .card ol { list-style: none; margin: 0; padding: 0; }
 .card li { border-top: 1px solid var(--line); }
 .card summary, .card .plain { display: grid; grid-template-columns: 3.75rem 1fr auto; gap: .75rem; padding: .625rem 1rem; align-items: baseline; }
@@ -121,6 +121,9 @@ code.who { font: inherit; font-weight: 600; background: var(--label); color: #0f
 .card summary::-webkit-details-marker { display: none; }
 .card summary::after { content: "Open"; color: var(--tin); }
 .card details[open] > summary::after { content: "Close"; }
+.card summary.head { grid-template-columns: minmax(0, 1fr) auto; padding-block: 0; }
+.card summary.head h3 { padding-inline: 0; }
+.card .head::after { content: "See each step"; }
 .card summary:hover { background: color-mix(in srgb, var(--tin) 8%, transparent); }
 .card time { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
 .failed .what::before { content: "Sent back: "; color: var(--no); font-weight: 600; }
@@ -172,7 +175,7 @@ dd { margin: 0; font-variant-numeric: tabular-nums; }
   .runs ul { grid-auto-flow: column; grid-auto-columns: max-content; }
   .runs button { min-height: 2.75rem; }
   .runs button[aria-current="true"] { transform: none; }
-  .card summary, .card .plain { grid-template-columns: 3rem 1fr auto; gap: .5rem; padding-inline: .75rem; }
+  .card summary:not(.head), .card .plain { grid-template-columns: 3rem 1fr auto; gap: .5rem; padding-inline: .75rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

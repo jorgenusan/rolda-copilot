@@ -135,31 +135,33 @@ function grouped(calls) {
 
 const seconds = (value) => `${value.toFixed(1)} s`;
 
-function step(calls, raw) {
+function step(calls, key, raw) {
   const [first] = calls;
   const name = (call) => (TOOLS[call.tool] ?? (() => call.tool))(raw ? call.arguments : call.shown_arguments);
   const what = calls.length > 1 ? GROUPS[first.tool](calls.length) : name(first);
   const detail = calls.map((call) =>
     make("div", {}, calls.length > 1 ? make("h4", {}, withCodes(name(call), raw)) : null, result(call, raw)));
   return make("li", { class: first.failed ? "failed" : null },
-    make("details", {},
+    make("details", { "data-key": key },
       make("summary", {}, make("time", {}, seconds(first.at)), make("span", { class: "what" }, withCodes(what, raw))),
       make("div", { class: "detail" }, detail)));
 }
 
-/** Draws the agent's time card: what it did for one question, and what it cost. */
-export function timeCard(calls, answer, raw) {
+/** Draws the agent's time card: what it did for one question, and what it cost. Once it has answered, it can be closed. */
+export function timeCard(calls, answer, raw, key) {
   const total = answer
     ? `${seconds(answer.at)}, ${answer.requests} ${answer.requests === 1 ? "request" : "requests"}, $${answer.cost_usd.toFixed(4)}`
     : "working";
-  const rows = grouped(calls).map((group) => step(group, raw));
+  const rows = grouped(calls).map((group, index) => step(group, `${key}-${index}`, raw));
   if (!answer) {
     rows.push(make("li", { class: "waiting" },
       make("p", { class: "plain" }, make("time"), make("span", { class: "what" }, calls.length ? "Thinking" : "Reading the question"))));
   }
+  if (!rows.length) return make("li", { class: "card" }, make("h3", {}, "Answered without looking anything up", make("span", {}, total)));
   return make("li", { class: "card" },
-    make("h3", {}, answer && !rows.length ? "Answered without looking anything up" : "What the agent did", make("span", {}, total)),
-    rows.length ? make("ol", {}, rows) : null);
+    make("details", { "data-key": key, open: !answer },
+      make("summary", { class: "head" }, make("h3", {}, "What the agent did", make("span", {}, total))),
+      make("ol", {}, rows)));
 }
 
 export function question(event, raw) {

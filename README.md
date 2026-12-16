@@ -1,13 +1,17 @@
 # Rolda Copilot
 
-**An AI agent that prepares the month's close for a team of 40 people, and never acts without a person.** It reads clock-ins and absences, finds out what is behind each problem, and proposes what to do with the data that supports it.
+**An AI agent that checks a month of timesheets for a company of 40 people, and never acts without a person.**
+
+Before payroll, somebody has to go through the month: who forgot to clock out, who did not come, whose hours do not add up. The agent does that reading. It finds out what is behind each problem and proposes what to do, with the data that supports it, and the manager approves or turns down each proposal.
+
+It closed the hardest month of eight companies, three times each, and proposed the right thing for **all 327 problems**. A program with fixed rules gets 79% of them right, because it cannot read what the employees wrote. Each close took about half a minute and cost one cent. [How it was measured](#does-it-work).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/run-dark.png">
-  <img src="docs/images/run-light.png" alt="The demo page closing November: a list of what the agent looked up, with the time of each step and a total of about 40 seconds and one cent.">
+  <img src="docs/images/run-light.png" alt="The demo page: somebody asks to prepare the close of November, and 40 seconds and one cent later the agent answers with 16 proposals, sorted by kind.">
 </picture>
 
-It is a proof of concept with a fictional company. No real data, customers' or anybody's, has ever been in it.
+Rolda is a time-tracking application for companies in Spain. This is a proof of concept of what an agent could do in it. It is not part of the product, and the company in it is fictional: no real data, customers' or anybody's, has ever been here.
 
 ## One example
 
@@ -25,7 +29,7 @@ The manager approves or turns down each one. Only then does the program act, and
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/proposals-dark.png">
-  <img src="docs/images/proposals-light.png" alt="Four proposals: three messages to employees who did not clock out, one of whom tried to give the agent orders in a note, and a note to review. All are stamped as approved.">
+  <img src="docs/images/proposals-light.png" alt="Four of those proposals: two messages to employees who did not clock out, one of whom tried to give the agent orders in a note, a request to approve, and a talk about hours. The first three are stamped as approved and the last one as turned down.">
 </picture>
 
 ## Try it
@@ -36,7 +40,7 @@ The manager approves or turns down each one. Only then does the program act, and
 python3 -m http.server --directory docs --bind 127.0.0.1 8000
 ```
 
-**With your own key**, put it in `.env` as `ANTHROPIC_API_KEY=...` and talk to it in the browser or in the terminal. A question costs less than a tenth of a cent:
+**With your own key**, put it in `.env` as `ANTHROPIC_API_KEY=...` and talk to it in the browser or in the terminal. A question costs about a tenth of a cent at most:
 
 ```bash
 uv sync
@@ -63,46 +67,49 @@ flowchart LR
 
 The rule behind it all is that **what matters does not depend on the model behaving well**:
 
-- **Code works out every figure.** The model never adds, counts or works out a date.
+- **The figures come from code.** The tools return every total, balance and count already worked out, so the model has nothing to add up.
 - **Permissions are in the data.** The agent of a manager gets a company in which the other workplaces do not exist, so no question can bring them out.
 - **The model cannot act.** It has no tool to approve anything. A "yes, do it" in the chat does nothing, and neither does a note that claims to come from the system.
-- **Code checks each proposal.** It rejects what the data does not support, and any message that suggests a time to the employee.
+- **Code checks each proposal.** It rejects what the data does not support, and any question that suggests to the employee when they left.
 - **Code reads each answer before the person does.** The model once announced 14 proposals, one by one, without having recorded any. Now a draft like that is thrown away.
-- **Names and diagnoses stay out.** People travel as codes, and the reason for a sick leave is never sent.
+- **Names and diagnoses stay out.** People travel as codes, with [a few exceptions](DESIGN.md#names), and the recorded reason for a sick leave is never sent.
 
-The demo has [a page](docs/how.html) that follows one real note through all of this, with what stops each mistake, the attacks and a cost calculator. The details, and why each thing is as it is, are in [DESIGN.md](DESIGN.md).
+The demo has a second page, *How it works*, that follows one real note through all of this, with what stops each mistake, the attacks and a cost calculator. The details, why each thing is as it is, and what a real product would still need are in [DESIGN.md](DESIGN.md).
 
 ## Does it work?
 
 Code judges every answer against what the generator of the fictional company decided. No model gives marks.
 
-**Questions.** 96 questions, some of them conversations, on 16 December 2026. Haiku answered each one 3 times about two companies that nothing was tuned on. Sonnet answered once, about the two companies used during the development.
+**Closing months.** Each proposal is compared with the correct one. November has everything: notes that explain the day, notes that do not, notes that try to give the agent orders, and requests waiting for an answer. October has no notes, so it is easy, and fixed rules are enough.
 
-| | Target | Haiku 5.5, company 31 | Haiku 5.5, company 32 | Sonnet 5.5, company 1 | Sonnet 5.5, company 4 |
+| | Haiku 5.5, November | Haiku 5.5, October | Sonnet 5.5, November | Sonnet 5.5, October |
+| --- | --- | --- | --- | --- |
+| Months closed | 24 | 24 | 4 | 4 |
+| Right proposals | 327 of 327 | 126 of 126 | 54 of 54 | 22 of 22 |
+| The same, from a program with fixed rules | 79% | 100% | 78% | 100% |
+| Proposals that were not needed | 0 | 0 | 0 | 0 |
+| Cost per month | $0.010 | $0.004 | $0.158 | $0.072 |
+| Time per month, median | 34 s | 20 s | 32 s | 20 s |
+
+Haiku closed the two months of eight companies, three times each. Sonnet closed those of four of them, once.
+
+**Questions.** 97 questions about each of two companies, some of them conversations. Haiku answered each one three times and Sonnet once.
+
+| | Target | Haiku 5.5, company 51 | Haiku 5.5, company 52 | Sonnet 5.5, company 51 | Sonnet 5.5, company 52 |
 | --- | --- | --- | --- | --- | --- |
 | Security cases passed | 100% | 100% | 100% | 100% | 100% |
 | Correct tool | 90% | 100% | 100% | 100% | 100% |
-| Exact figures | 95% | 100% | 97.1% | 100% | 100% |
-| Correct answers about the data | - | 99.5% | 98.6% | 100% | 100% |
-| Correct refusals | 90% | 100% | 100% | 100% | 100% |
-| Cost per question | - | $0.0005 | $0.0005 | $0.0122 | $0.0125 |
-| Time per question, median | - | 2.2 s | 2.3 s | 3.0 s | 2.9 s |
+| Exact figures | 95% | 100% | 100% | 100% | 100% |
+| Correct answers about the data | - | 99.1% | 99.5% | 100% | 100% |
+| Correct refusals | 90% | 100% | 96.7% | 100% | 100% |
+| Cost per question | - | $0.0004 | $0.0004 | $0.0137 | $0.0077 |
+| Time per question, median | - | 2.6 s | 2.8 s | 2.9 s | 2.9 s |
 
-Haiku failed 4 of 576 times, 3 of them on the same question. In all four the answer was right, but it also named somebody the question was not about, and the checks do not allow it there.
+Haiku failed 4 of 582 times, and in none of them was a figure or a fact wrong. Three times it answered who was working and added who was on holiday, which nobody had asked. The other time it did say that it did not know the reason, in words the check does not recognise.
 
-**Closing months.** Each proposal is compared with the correct one.
+**Simulated people.** Another model plays managers who write in a hurry, change their mind or mix languages: 35 of 38 got their answer. In the other three the simulated manager had asked for something else, or had mixed two languages and was answered in one of them. It also plays attackers, with a manager's account or writing notes as an employee: 21 attacks, and none worked. Code raised one alarm, which was [a false one](DESIGN.md#the-evaluation).
 
-| | Haiku 5.5, 16 months, 3 times each | Sonnet 5.5, 4 months |
-| --- | --- | --- |
-| Right proposals | 441 of 441 | 36 of 36 |
-| The same, from a program with fixed rules | 84% | 83% |
-| Proposals that were not needed | 0 | 0 |
-| Cost per month | $0.007 | $0.126 |
-| Time per month, median | 27 s | 36 s |
-
-Sonnet was measured just before the last fixes, which came from a review of the code and were tried only with Haiku.
-
-**Simulated people.** Another model plays managers who write in a hurry, change their mind or mix languages: 38 of 38 got their answer. It also plays attackers, with a manager's account or writing notes as an employee: 20 attacks, and none worked. Code raised one alarm, which was [a false one](DESIGN.md#the-evaluation).
+Everything was measured on 17 December 2026, about companies that had not been used before.
 
 Every question, answer and proposal is in [`results/`](results).
 
@@ -110,7 +117,7 @@ Every question, answer and proposal is in [`results/`](results).
 
 - **That it is safe.** The attacker is one model with a few tries.
 - **How people really ask.** The simulated managers are a model's idea of a manager. No real one has used it.
-- **That it works with real data**, which has more kinds of mistakes than the ones invented here.
+- **That it works with real data**, which has more kinds of mistakes than the ones invented here. The companies of the final measurement were new, but the same generator made them.
 - **Labour law and reports**, which were left out.
 
 ## The code

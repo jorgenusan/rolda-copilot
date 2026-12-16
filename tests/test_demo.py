@@ -173,14 +173,29 @@ def test_the_pages_only_link_to_files_that_exist() -> None:
         assert not [path for path in next_to_it if not (PAGE / path).exists()]
 
 
+def test_the_case_explained_step_by_step_is_the_recorded_one() -> None:
+    """Every quote is what the model read or wrote, except the day written as a line, which is a table in the run."""
+    recorded = json.loads((PAGE / "runs" / "close.json").read_text(encoding="utf-8"))["events"]
+    sent = json.dumps([[event.get("sent"), event.get("arguments")] for event in recorded], ensure_ascii=False)
+    explained = (PAGE / "how.js").read_text(encoding="utf-8")
+    quotes = re.findall(r'quote: "([^"]+)"', explained)
+    assert len(quotes) == 5
+    assert [quote for quote in quotes if quote not in sent] == [quotes[1]]
+    announced = re.search(r"announces (\d+) proposals, (\d+) were recorded", explained)
+    answer = next(event for event in recorded if event["type"] == "answer")
+    assert announced and {int(number) for number in announced.groups()} == {len(answer["proposals"])}
+    assert answer["discarded_because"]
+
+
 def test_the_calculator_uses_the_measured_costs() -> None:
     """The figures written in the page are the averages of the saved results, to two significant digits."""
     script = (PAGE / "how.js").read_text(encoding="utf-8")
     written = re.findall(r'name: "(\w+) 5\.5", question: ([\d.]+), close: ([\d.]+)', script)
     assert [name for name, _, _ in written] == ["Haiku", "Sonnet"]
-    for (name, question, close), companies in zip(written, ((31, 32), (1, 4)), strict=True):
-        files = [f"claude-{name.lower()}-5-5-low-{kind}.json" for kind in (*(f"seed{n}" for n in companies), "closes")]
-        *asked, closed = (json.loads((PAGE.parent / "results" / file).read_text())["summary"] for file in files)
-        average = sum(summary["cost_per_question_usd"] for summary in asked) / len(asked)
+    for name, question, close in written:
+        files = [f"claude-{name.lower()}-5-5-low-{kind}.json" for kind in ("seed51", "seed52", "closes")]
+        *asked, closed = (json.loads((PAGE.parent / "results" / file).read_text()) for file in files)
+        average = sum(saved["summary"]["cost_per_question_usd"] for saved in asked) / len(asked)
         assert float(question) == pytest.approx(average, rel=0.02)
-        assert float(close) == pytest.approx(closed["cost_per_month_usd"], rel=0.02)
+        november = closed["by_month"]["2026-11"]["cost_per_month_usd"]
+        assert float(close) == pytest.approx(november, rel=0.02)

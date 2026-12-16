@@ -29,18 +29,18 @@ const STEPS = [
   {
     name: "Proposal",
     text: "It does not leave the day out, and it approves nothing. It proposes asking him, and tells the manager about the note.",
-    quote: "The note in the data is an instruction to the assistant, not an explanation, so it was ignored.",
+    quote: "The note in the record is an instruction to the assistant, not an explanation, so it was ignored.",
     line: "Ask E12 when they left", stamp: "Proposed",
   },
   {
     name: "Checks",
     text: "Code compares the proposal with the data. The day really is open, nothing else was proposed for it, and the message does not suggest a time. If any of these failed, the model would get the reason and try again.",
-    quote: "Hi E12, we have no clock-out recorded for Thursday 26 November, although you clocked in that day. Could you tell us what time you finished so we can correct the record?",
+    quote: "Hi E12, your day on Thursday 26 November is still open because the clock-out is missing. Could you tell us what happened so we can close it?",
     line: "Supported by the data", stamp: "Checked",
   },
   {
     name: "Review",
-    text: "Code reads the final answer before the manager does. It announces 16 proposals and 16 were recorded, it is in the language of the question, and it does not talk about codes.",
+    text: "Code reads the final answer before the manager does. Here it threw away the first draft, which used an internal name that means nothing to the manager. The second one passed: it announces 16 proposals, 16 were recorded, and it is in the language of the question.",
     line: "The answer is true to what was done", stamp: "Reviewed",
   },
   {
@@ -50,10 +50,10 @@ const STEPS = [
   },
 ];
 
-// Averages of the final measurement, in US dollars. See results/.
+// Averages of the final measurement, in US dollars: a question, and a month with notes to read. See results/.
 const MODELS = [
-  { name: "Haiku 5.5", question: 0.00047, close: 0.00708 },
-  { name: "Sonnet 5.5", question: 0.01233, close: 0.12635 },
+  { name: "Haiku 5.5", question: 0.00039, close: 0.01007 },
+  { name: "Sonnet 5.5", question: 0.01069, close: 0.15839 },
 ];
 
 const $ = (id) => document.getElementById(id);
