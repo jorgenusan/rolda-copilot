@@ -134,3 +134,7 @@ Python 3.13 and the Anthropic Messages API, with a tool-calling loop written by 
 | [`src/demo`](src/demo) and [`docs`](docs) | The local server, the recorder and the page |
 
 More than 300 tests run in seconds without calling the API: `uv run pytest`. Each step of the work is in an [issue](../../issues?q=is%3Aissue) and its [pull request](../../pulls?q=is%3Apr).
+
+## Licence
+
+[MIT](LICENSE). The Barlow fonts in `docs/fonts` have [their own](docs/fonts/OFL.txt), the SIL Open Font License.
