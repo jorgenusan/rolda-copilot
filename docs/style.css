@@ -56,7 +56,9 @@ button { cursor: pointer; }
 .top { display: grid; }
 .top h1 { font-size: clamp(2.25rem, 5vw, 3.5rem); margin-block: .35rem .75rem; }
 .links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1.5rem; align-items: baseline; }
-.links a { font-size: .9375rem; }
+.links nav { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
+.links a { font-size: .9375rem; display: inline-flex; align-items: center; min-height: 2.75rem; }
+.links a[aria-current] { color: inherit; font-weight: 600; text-decoration-thickness: 3px; text-underline-offset: .3em; }
 .lead { max-width: 78ch; color: var(--muted); }
 .bottom { padding-block: 2rem 3rem; color: var(--muted); font-size: .9375rem; }
 

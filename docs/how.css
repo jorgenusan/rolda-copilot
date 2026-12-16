@@ -1,0 +1,74 @@
+.page { max-width: 76rem; margin-inline: auto; padding-inline: var(--gap); }
+.page:focus { outline: none; }
+.page section { padding-block: clamp(1.75rem, 4vw, 3rem); border-top: 1px solid var(--line); }
+.page h2 { font-size: clamp(1.75rem, 3.5vw, 2.25rem); margin-bottom: .5rem; }
+.page section > p { max-width: 72ch; }
+.page section > p + *, .page section > * + p { margin-top: 1.25rem; }
+
+/* One card goes through the stations, and each of them leaves a line on it. */
+.stations { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(8, 1fr); gap: .375rem; }
+.stations button {
+  width: 100%; height: 100%; min-height: 2.75rem; padding: .625rem .5rem; border: 0; border-top: 4px solid var(--line); background: none;
+  font-size: .9375rem; line-height: 1.2; color: var(--muted); text-align: left;
+}
+.stations button:hover { color: var(--ink); }
+.stations .passed button { border-color: var(--tin); color: var(--ink); }
+.stations [aria-current="step"] { font-weight: 600; background: var(--card); }
+.ticket {
+  margin-top: .75rem; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 2rem var(--gap) 1.5rem;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem var(--gap); min-height: 19rem; align-content: start;
+  background-image: radial-gradient(circle at center, var(--paper) 0 5px, transparent 5.5px); background-size: 1.75rem 1.5rem; background-repeat: repeat-x;
+}
+.ticket h3 { font-size: 1.5rem; margin-bottom: .5rem; }
+.ticket blockquote { margin: 1rem 0 0; padding: .75rem 1rem; background: var(--paper); border-radius: 2px 10px 10px 10px; }
+.ticket ol { list-style: none; margin: 0; padding: 0; font-size: .9375rem; }
+.ticket li { display: grid; grid-template-columns: 1fr auto; gap: .75rem; align-items: center; padding: .5rem 0; border-top: 1px solid var(--line); }
+.ticket li:first-child { border-top: 0; }
+.ticket .stamp { font-size: 1rem; color: var(--ok); }
+.ticket li.new .stamp { animation: press .18s ease-out; }
+.path-controls { display: flex; gap: .5rem; margin-top: .75rem; }
+.path-controls button { min-height: 2.75rem; padding-inline: 1.25rem; border-radius: 6px; border: 1px solid var(--line); background: none; font-weight: 600; }
+.path-controls .main { background: var(--tin); border-color: var(--tin); color: var(--on-tin); }
+.path-controls button:disabled { opacity: .5; cursor: default; }
+
+.guards { white-space: normal; font-size: 1rem; width: 100%; }
+.guards th, .guards td { padding: .75rem 1.25rem .75rem 0; }
+.guards tbody th { color: var(--ink); font-weight: 600; width: 26%; }
+.guards td:nth-child(2) { width: 44%; }
+.guards td:last-child { min-width: 0; white-space: nowrap; }
+.guards .partly { font-weight: 600; }
+
+.attacks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); gap: var(--gap); }
+.attacks article { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1.25rem; }
+.attacks h3 { font-size: 1.375rem; margin-bottom: .75rem; }
+.attacks dl { display: block; }
+.attacks dt { color: var(--ink); font-weight: 600; }
+.attacks dd { color: var(--muted); margin-bottom: .875rem; }
+.attacks dd:last-child { margin-bottom: 0; }
+
+.costs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: var(--gap); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 1.5rem var(--gap); }
+.inputs { display: grid; gap: .25rem; align-content: start; }
+.inputs label { display: flex; justify-content: space-between; gap: 1rem; }
+.inputs output { font-weight: 600; font-variant-numeric: tabular-nums; }
+.inputs input { width: 100%; min-height: 2.75rem; accent-color: var(--tin); }
+.bars { display: grid; grid-template-columns: 1fr; gap: .25rem; align-content: center; }
+.bars dt { color: var(--ink); font-weight: 600; }
+.bars dd { margin-bottom: 1.25rem; }
+.bars dd:last-child { margin-bottom: 0; }
+.bars strong { font: 600 2rem/1.1 var(--display); display: block; }
+.bar { display: block; height: 1rem; min-width: 2px; margin-block: .375rem; background: var(--tin); border-radius: 0 4px 4px 0; transition: width .15s; }
+.bars small { color: var(--muted); font-size: .9375rem; }
+
+@media (max-width: 54rem) {
+  .page { padding-inline: var(--gap); }
+  .stations { grid-template-columns: repeat(4, 1fr); }
+  .ticket, .costs { grid-template-columns: minmax(0, 1fr); }
+}
+/* On a phone each row becomes a card, so that no column is out of sight. */
+@media (max-width: 44rem) {
+  .guards thead { display: none; }
+  .guards tr { display: block; padding-block: .875rem; border-bottom: 1px solid var(--line); }
+  .guards tbody th, .guards td { display: block; width: auto; padding: 0; border: 0; }
+  .guards td:not(:nth-child(2))::before { content: attr(data-label) ": "; color: var(--muted); font-weight: 400; }
+}
+@media (max-width: 30rem) { .stations { grid-template-columns: repeat(2, 1fr); } }

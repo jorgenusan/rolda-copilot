@@ -150,7 +150,7 @@ function step(calls, raw) {
 /** Draws the agent's time card: what it did for one question, and what it cost. */
 export function timeCard(calls, answer, raw) {
   const total = answer
-    ? `${seconds(answer.at)}, ${answer.requests} requests, $${answer.cost_usd.toFixed(4)}`
+    ? `${seconds(answer.at)}, ${answer.requests} ${answer.requests === 1 ? "request" : "requests"}, $${answer.cost_usd.toFixed(4)}`
     : "working";
   const rows = grouped(calls).map((group) => step(group, raw));
   if (!answer) {
@@ -158,7 +158,7 @@ export function timeCard(calls, answer, raw) {
       make("p", { class: "plain" }, make("time"), make("span", { class: "what" }, calls.length ? "Thinking" : "Reading the question"))));
   }
   return make("li", { class: "card" },
-    make("h3", {}, answer && !rows.length ? "Answered from what it had already read" : "What the agent did", make("span", {}, total)),
+    make("h3", {}, answer && !rows.length ? "Answered without looking anything up" : "What the agent did", make("span", {}, total)),
     rows.length ? make("ol", {}, rows) : null);
 }
 
