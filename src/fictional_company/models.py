@@ -108,7 +108,10 @@ class Note:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Company:
-    """The whole company at one moment, `now`. Its history runs from `first_day` to the day before `reference_date`."""
+    """The whole company at one moment, `now`. Its history runs from `first_day` to the day before `reference_date`.
+
+    `outsiders` are the names of those left out because the person asking cannot see them.
+    """
 
     name: str
     first_day: date
@@ -120,3 +123,4 @@ class Company:
     shifts: tuple[Shift, ...]
     absences: tuple[Absence, ...]
     notes: tuple[Note, ...]
+    outsiders: tuple[str, ...] = ()

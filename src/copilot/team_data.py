@@ -3,7 +3,7 @@
 In every result, `person` is a code, never a name, and times are the local ones at the workplace.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, time
 from enum import StrEnum
@@ -71,6 +71,23 @@ class Presence:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Absence:
+    """Whole days away, both ends included. `request` identifies it.
+
+    `workplaces` are the ones where the person was expected on those days.
+    """
+
+    request: str
+    person: str
+    workplaces: Sequence[str]
+    kind: AbsenceKind
+    status: AbsenceStatus
+    first_day: date
+    last_day: date
+    reason: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class TeamOverview:
     """Where everyone is at one moment."""
 
@@ -79,7 +96,7 @@ class TeamOverview:
     on_break: Sequence[Presence]
     late: Sequence[Presence]
     expected_later: Sequence[Presence]
-    away: Sequence[str]
+    away: Sequence[Absence]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -136,20 +153,6 @@ class PersonDayDetail:
         return self.worked_seconds >= LONG_DAY_SECONDS
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
-class Absence:
-    """Whole days away, both ends included. `request` identifies it."""
-
-    request: str
-    person: str
-    workplaces: Sequence[str]
-    kind: AbsenceKind
-    status: AbsenceStatus
-    first_day: date
-    last_day: date
-    reason: str
-
-
 class TeamData(Protocol):
     """A team's data, already limited to what the person asking may see.
 
@@ -169,6 +172,11 @@ class TeamData(Protocol):
     @property
     def names(self) -> Mapping[str, str]:
         """Each person's code and name. The names never reach the model."""
+        ...
+
+    @property
+    def outsiders(self) -> Collection[str]:
+        """Names of people the person asking cannot see. They are only used to keep them away from the model."""
         ...
 
     @property

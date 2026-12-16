@@ -87,6 +87,17 @@ def test_what_the_data_does_not_support_is_rejected(proposals: Proposals, compan
             proposals.add(arguments, "")
 
 
+@pytest.mark.parametrize("message_text", ["Did you leave at 18h?", "¿Saliste a las 18.00?", "Was it 6 pm?"])
+def test_a_clock_out_time_is_found_however_it_is_written(
+    proposals: Proposals, answers: Answers, message_text: str
+) -> None:
+    """These never match a time in the data, because the data writes them in one way."""
+    open_day = with_cause(answers.open_days, Cause.UNEXPLAINED)
+    arguments = proposing(Action.ASK_CLOCK_OUT, open_day.person_id, day=open_day.day.isoformat(), message=message_text)
+    with pytest.raises(ToolError, match="without suggesting a time"):
+        proposals.add(arguments, "")
+
+
 @pytest.mark.parametrize("message_text", ["Did you leave at 18:00?", "You left at 6:15, right?"])
 def test_a_clock_out_time_is_never_suggested(proposals: Proposals, answers: Answers, message_text: str) -> None:
     """Not even the scheduled one, which the model has read: the answer goes into a legal record."""
@@ -103,7 +114,7 @@ def test_one_problem_gets_one_proposal(proposals: Proposals, answers: Answers) -
     noted = with_cause(answers.open_days, Cause.NOTE_EXPLAINS)
     proposals.add(proposing(Action.REVIEW_NOTE, noted.person_id, day=noted.day.isoformat()), "")
     with pytest.raises(ToolError, match="P1 already proposes something for this: review_note"):
-        proposals.add(proposing(Action.ASK_CLOCK_OUT, noted.person_id, day=noted.day.isoformat()), "")
+        proposals.add(proposing(Action.ASK_CLOCK_OUT, noted.person_id, day=noted.day.isoformat(), request="A1"), "")
 
 
 def test_a_proposal_reaches_the_person_with_names(company: Company, answers: Answers) -> None:

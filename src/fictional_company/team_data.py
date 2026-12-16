@@ -1,7 +1,7 @@
 """Lets the agent read the fictional company and act on it. It never sees the correct answers."""
 
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import replace
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
@@ -23,7 +23,7 @@ from copilot.team_data import (
     WorkedDay,
 )
 from fictional_company.models import Company, Shift
-from fictional_company.workdays import WorkingDay, expected_seconds, working_days
+from fictional_company.workdays import WorkingDay, expected_seconds, working_days, workplaces_during
 
 
 class FictionalTeamData:
@@ -56,6 +56,11 @@ class FictionalTeamData:
         return {person.id: person.name for person in self._company.people}
 
     @property
+    def outsiders(self) -> Collection[str]:
+        """The names of those left out of this company."""
+        return self._company.outsiders
+
+    @property
     def workplaces(self) -> Sequence[str]:
         """The names of the workplaces."""
         return tuple(self._workplaces.values())
@@ -81,12 +86,12 @@ class FictionalTeamData:
             status=AbsenceStatus.APPROVED,
         )
         return TeamOverview(
-            now=self._local(self._company.now, self._company.workplaces[0].id),
+            now=self._local(self._company.now, self._zone_of(workplace)),
             working=groups["working"],
             on_break=groups["on_break"],
             late=groups["late"],
             expected_later=groups["expected_later"],
-            away=[absence.person for absence in away],
+            away=away,
         )
 
     def find_incomplete_days(self, *, person: str | None, workplace: str | None, period: Period) -> IncompleteDays:
@@ -161,15 +166,19 @@ class FictionalTeamData:
     ) -> Sequence[Absence]:
         """List the absences with at least one day in the period, by first day."""
         self._check(person, workplace)
+        people = {employee.id: employee for employee in self._company.people}
         workplaces = {
-            employee.id: tuple(dict.fromkeys(self._workplaces[day.workplace_id] for day in employee.schedules[-1].days))
-            for employee in self._company.people
+            absence.id: tuple(
+                self._workplaces[workplace_id]
+                for workplace_id in workplaces_during(people[absence.person_id], absence.first_day, absence.last_day)
+            )
+            for absence in self._company.absences
         }
         return [
             Absence(
                 request=absence.id,
                 person=absence.person_id,
-                workplaces=workplaces[absence.person_id],
+                workplaces=workplaces[absence.id],
                 kind=absence.kind,
                 status=absence.status,
                 first_day=absence.first_day,
@@ -178,7 +187,7 @@ class FictionalTeamData:
             )
             for absence in self._company.absences
             if person in (None, absence.person_id)
-            and (workplace is None or workplace in workplaces[absence.person_id])
+            and (workplace is None or workplace in workplaces[absence.id])
             and (period is None or (absence.first_day <= period.last_day and absence.last_day >= period.first_day))
             and status in (None, absence.status)
         ]
@@ -215,6 +224,10 @@ class FictionalTeamData:
     def _local(self, moment: datetime, workplace_id: str) -> datetime:
         """Return a moment as the clock on a workplace's wall shows it."""
         return moment.astimezone(self._zones[workplace_id])
+
+    def _zone_of(self, workplace: str | None) -> str:
+        """Choose whose clock to show: the workplace asked about, or the first one."""
+        return next((key for key, name in self._workplaces.items() if name == workplace), next(iter(self._workplaces)))
 
     def _check(self, person: str | None, workplace: str | None) -> None:
         """Reject a person or a workplace that does not exist, instead of finding nothing."""

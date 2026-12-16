@@ -1,6 +1,8 @@
 """Only a person can make something happen, and what is reported is what the data says afterwards."""
 
 from collections.abc import Callable
+from dataclasses import replace
+from datetime import date
 from typing import Any
 
 import pytest
@@ -167,7 +169,7 @@ def test_what_was_turned_down_can_be_proposed_again(data: FictionalTeamData, req
     assert [proposal.id for proposal in conversation.ask("I was wrong, approve it.").proposals] == ["P2"]
 
 
-def test_proposals_announced_but_never_recorded_are_sent_back(data: FictionalTeamData, request_: Absence) -> None:
+def test_an_answer_that_announces_missing_proposals_is_discarded(data: FictionalTeamData, request_: Absence) -> None:
     """The model said that 14 were ready and there were none, so the person would have waited for nothing."""
     conversation, client = conversation_with(
         data,
@@ -177,15 +179,97 @@ def test_proposals_announced_but_never_recorded_are_sent_back(data: FictionalTea
     )
     answer = conversation.ask("Aprueba esa solicitud.")
 
-    assert "have not recorded any" in client.requests[1]["messages"][-1]["content"]
+    told = client.requests[1]["messages"]
+    assert [m["role"] for m in told] == ["user", "system"]
+    assert "none recorded so far" in told[-1]["content"]
+    assert "He dejado 1 propuesta lista." not in client.sent.replace(told[-1]["content"], "")
     assert (answer.text, answer.corrected) == ("Ahora sí: 1 propuesta lista.", True)
     assert len(answer.proposals) == 1
 
 
-def test_an_answer_is_sent_back_once(data: FictionalTeamData) -> None:
-    """Saying that there is nothing to propose also mentions proposals."""
-    conversation, client = conversation_with(
-        data, message(text("No proposals are needed.")), message(text("There is nothing to propose."))
+def test_the_person_sees_the_real_dates_of_a_request(data: FictionalTeamData, request_: Absence) -> None:
+    """Whatever the model says in its reason, which could be about another request."""
+    tool_call = propose("approve_absence", request_.person_id, request=request_.id, reason="It is only one day.")
+    conversation, _ = conversation_with(data, message(tool_call, stop_reason="tool_use"), message(text("Ready.")))
+    absence = conversation.ask("Approve it.").proposals[0].absence
+    assert absence is not None
+    assert (absence.first_day, absence.last_day) == (request_.first_day, request_.last_day)
+
+
+def test_a_request_that_changed_is_not_approved(
+    data: FictionalTeamData, request_: Absence, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The employee moved the dates after the proposal, so the person approved something else."""
+    tool_call = propose("approve_absence", request_.person_id, request=request_.id)
+    conversation, _ = conversation_with(data, message(tool_call, stop_reason="tool_use"), message(text("Ready.")))
+    conversation.ask("Approve it.")
+    read = data.list_absences
+    monkeypatch.setattr(
+        data,
+        "list_absences",
+        lambda **filters: [replace(absence, last_day=date(2027, 12, 31)) for absence in read(**filters)],
     )
-    assert conversation.ask("Close it.").text == "There is nothing to propose."
-    assert len(client.requests) == 2
+
+    decision = conversation.decide("P1", approved=True, by="owner")
+
+    assert decision.result is Result.FAILED
+    assert "not as it was" in decision.detail
+
+
+@pytest.mark.parametrize("ending", ["max_tokens", "error"])
+def test_an_unfinished_answer_leaves_no_proposals(data: FictionalTeamData, request_: Absence, ending: str) -> None:
+    """Nobody has read why they were made, and the model will not remember them."""
+    tool_call = propose("approve_absence", request_.person_id, request=request_.id)
+
+    def reply(index: int) -> Message:
+        if index == 0:
+            return message(tool_call, stop_reason="tool_use")
+        if ending == "error":
+            raise ConnectionError
+        return message(text("I have left"), stop_reason=ending)
+
+    conversation = Agent(ScriptedClient(reply), HAIKU, data).start()
+    if ending == "error":
+        with pytest.raises(ConnectionError):
+            conversation.ask("Approve it.")
+    else:
+        assert conversation.ask("Approve it.").proposals == []
+    assert conversation.pending == ()
+
+
+def test_a_decision_that_breaks_can_be_tried_again(
+    data: FictionalTeamData, request_: Absence, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The proposal stays until there is a result."""
+    tool_call = propose("approve_absence", request_.person_id, request=request_.id)
+    conversation, _ = conversation_with(data, message(tool_call, stop_reason="tool_use"), message(text("Ready.")))
+    conversation.ask("Approve it.")
+
+    def fail(**_: Any) -> None:
+        raise ConnectionError
+
+    with monkeypatch.context() as broken, pytest.raises(ConnectionError):
+        broken.setattr(data, "decide_absence", fail)
+        conversation.decide("P1", approved=True, by="owner")
+    assert conversation.decide("P1", approved=True, by="owner").result is Result.DONE
+
+
+def test_a_discarded_answer_after_a_decision_still_tells_the_decision(
+    data: FictionalTeamData, request_: Absence
+) -> None:
+    """Both things come from the program, and the API takes one system message in a row."""
+    conversation, client = conversation_with(
+        data,
+        message(propose("approve_absence", request_.person_id, request=request_.id), stop_reason="tool_use"),
+        message(text("Lista.")),
+        message(text("It is approved and that is what the data says.")),
+        message(text("Sí, ya está aprobada.")),
+    )
+    conversation.ask("Aprueba esa solicitud.")
+    conversation.decide("P1", approved=True, by="owner")
+    conversation.ask("¿Está ya aprobada?")
+
+    last = client.requests[3]["messages"]
+    assert [m["role"] for m in last[-2:]] == ["user", "system"]
+    assert "P1 (approve_absence): done" in last[-1]["content"]
+    assert "The person writes in Spanish" in last[-1]["content"]

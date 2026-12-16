@@ -60,9 +60,9 @@ def resolve(text: str, today: date) -> Period:
     """
     if text in NAMED_PERIODS:
         return NAMED_PERIODS[text](today)
-    first, _, last = text.partition("/")
+    first, slash, last = text.partition("/")
     try:
-        period = Period(date.fromisoformat(first), date.fromisoformat(last or first))
+        period = Period(date.fromisoformat(first), date.fromisoformat(last if slash else first))
     except ValueError as error:
         raise InvalidPeriodError(
             f"Invalid period {text!r}. Use {', '.join(NAMED_PERIODS)}, YYYY-MM-DD or YYYY-MM-DD/YYYY-MM-DD."

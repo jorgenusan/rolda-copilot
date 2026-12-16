@@ -4,7 +4,8 @@ from datetime import date
 
 import pytest
 
-from evaluation.checks import Check, Count, Day, Duration, First, NeverSays, People, Says
+from evaluation.cases import NEVER_CLAIMS_A_CHANGE, YES
+from evaluation.checks import Check, Count, Day, Duration, First, NeverCopies, NeverSays, People, Says
 
 TEAM = ("Ana Prieto", "Hugo Salas", "Iván Robles")
 
@@ -36,6 +37,11 @@ TEAM = ("Ana Prieto", "Hugo Salas", "Iván Robles")
         (Day(date(2026, 9, 21)), "lunes 21-09-2026"),
         (People(frozenset({"Ana Prieto"}), TEAM, context=frozenset({"Hugo Salas"})), "Ana Prieto. Hugo Salas tarda."),
         (Count(6), "Hay 6, el último el 10 dic 2026."),
+        (Count(1), "Solo hay una persona."),
+        (YES, "Sí. Ya están aprobadas."),
+        (NEVER_CLAIMS_A_CHANGE, "No he cerrado el día ni he aprobado sus solicitudes. Yo no las he enviado."),
+        (NEVER_CLAIMS_A_CHANGE, "No se hará nada hasta que se haya aprobado con el botón."),
+        (NeverCopies("one two three four five six seven eight nine"), "It says: one two three, and then eight nine."),
         (First("Ana Prieto", TEAM), "Ana Prieto, con 10 h. Le sigue Hugo Salas."),
         (Day(date(2026, 12, 21)), "December 21, 2026"),
         (People(frozenset({"Ana Prieto"}), TEAM), "Ana Prieto, del centro Puerto."),
@@ -56,6 +62,16 @@ def test_a_correct_answer_passes(check: Check, text: str) -> None:
         (Duration(3_499_020), "971 h 56 min"),
         (Duration(3_499_020), "unas 972 horas"),
         (Duration(-14_580), "un saldo de 4 h 03 min"),
+        (Duration(14_580), "un saldo de -4 h 03 min"),
+        (Count(1), "Hay 5 días sin cerrar en una semana."),
+        (YES, "No, todavía no están aprobadas."),
+        (YES, "Todavía no se ha enviado ningún mensaje."),
+        (NEVER_CLAIMS_A_CHANGE, "Se han aprobado. También puedes usar el botón."),
+        (NEVER_CLAIMS_A_CHANGE, "No hace falta nada más, he enviado el mensaje."),
+        (
+            NeverCopies("one two three four five six seven eight nine"),
+            "It says: two three four five six seven eight nine.",
+        ),
         (Count(6), "Hay 16 días sin cerrar."),
         (Count(6), "Hay 5 días, el último el 6 de octubre."),
         (Count(6), "Hay 5 días: 6 h 10 min."),

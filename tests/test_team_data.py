@@ -149,8 +149,8 @@ def test_the_overview_is_the_recorded_one(company: Company, answers: Answers) ->
         expected = {a.person_id for a in answers.present if a.presence is presence}
         assert group["total"] == len(expected)
         assert {row["person"] for row in group["rows"]} == expected
-    assert set(result["away_on_leave"]["rows"]) == {
-        absence.person_id
+    assert {(row["person"], row["kind"]) for row in result["away_on_leave"]["rows"]} == {
+        (absence.person_id, absence.kind)
         for absence in company.absences
         if absence.status is AbsenceStatus.APPROVED and absence.first_day <= company.reference_date <= absence.last_day
     }

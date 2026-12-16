@@ -24,7 +24,7 @@ LABELS = {
     "right_with_fixed_rules": "The same, from a program with fixed rules",
     "perfect_months": "Months without any mistake",
     "not_needed_per_month": "Proposals that were not needed, per month",
-    "supported_months": "Months with every figure taken from the data",
+    "supported_months": "Months without an invented time or duration",
     "cost_per_month_usd": "Average cost per month",
     "median_seconds": "Time per month, median",
 }
