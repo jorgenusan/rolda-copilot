@@ -1,0 +1,62 @@
+"""The correct answers: what the evaluation compares the agent with. The agent's tools never read them."""
+
+from dataclasses import dataclass
+from datetime import date
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class OpenDay:
+    """A past day whose shift was never closed."""
+
+    person_id: str
+    workplace_id: str
+    day: date
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class LongDay:
+    """A day with about 14 hours of work."""
+
+    person_id: str
+    workplace_id: str
+    day: date
+    worked_seconds: int
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class MissingDay:
+    """A working day without a clock-in."""
+
+    person_id: str
+    workplace_id: str
+    day: date
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class NegativeBalance:
+    """A person who worked less than expected over the whole history."""
+
+    person_id: str
+    balance_seconds: int
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class DayHours:
+    """Expected and worked time of one person on one working day. An open shift counts as no worked time."""
+
+    person_id: str
+    workplace_id: str
+    day: date
+    expected_seconds: int
+    worked_seconds: int
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Answers:
+    """Every anomaly, oldest first, and the hours of every working day."""
+
+    open_days: tuple[OpenDay, ...]
+    long_days: tuple[LongDay, ...]
+    missing_days: tuple[MissingDay, ...]
+    negative_balances: tuple[NegativeBalance, ...]
+    hours: tuple[DayHours, ...]

@@ -20,4 +20,22 @@ It has no web interface, users or database, and it connects to no real system.
 - **The agent depends on a tool interface**, not on where the data comes from.
 - **The API key goes in `.env`**, which is never committed.
 
+## The fictional company
+
+```bash
+uv sync
+uv run python -m fictional_company --seed 1 --reference-date 2026-12-01
+```
+
+This writes two files to `data/`: `company.json`, which the agent may read, and `answers.json`, which only the evaluation reads. The same seed and reference date always give the same files.
+
+The company has 3 workplaces (one of them in the Canary Islands time zone), 40 people and 13 weeks of clock-ins up to the day before the reference date. These rules decide the hours:
+
+- Expected time is the schedule without its unpaid break. Public holidays and approved absences expect nothing.
+- A paid break counts as worked time.
+- A night shift belongs to the day it starts.
+- An open shift counts as no worked time, so it also lowers that person's balance.
+
+Run the checks with `uv run pytest`, `uv run ruff check .` and `uv run ruff format --check .`.
+
 The work is in the [issues](../../issues): one PR per issue, with tests and CI.
