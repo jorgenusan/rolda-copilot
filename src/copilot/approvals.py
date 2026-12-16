@@ -66,9 +66,9 @@ def _carry_out(proposal: Proposal, team: Team) -> tuple[Result, str]:
         return Result.DONE if status is wanted else Result.FAILED, f"The request is now {status}."
 
     message = proposal.message or ""
-    before = len(team.messages_sent(person=proposal.person))
+    before = list(team.messages_sent(person=proposal.person)).count(message)
     team.send_message(person=proposal.person, text=message)
-    sent = team.messages_sent(person=proposal.person)[before:]
-    if list(sent) == [message]:
+    # Somebody else may be writing to the same person, so only this message counts.
+    if list(team.messages_sent(person=proposal.person)).count(message) > before:
         return Result.DONE, "The message was sent."
     return Result.FAILED, "The message does not appear as sent."

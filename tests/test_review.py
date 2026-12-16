@@ -15,6 +15,8 @@ from fictional_company.team_data import FictionalTeamData
     ("question", "answer", "problem"),
     [
         ("Prepara el cierre.", "He dejado 14 propuestas listas.", "none recorded"),
+        ("Pregúntale.", "He preparado la propuesta para preguntarle por el día sin cerrar.", "none recorded"),
+        ("Ask her.", "I prepared the proposal because she did not clock out.", "none recorded"),
         ("Close November.", "Press the button to approve it.", "none recorded"),
         (
             "¿Cuánto trabajó Roberto?",
@@ -69,4 +71,5 @@ def test_an_answer_is_discarded_once(company: Company) -> None:
     """Then it is shown as it is, because going round in circles would be worse."""
     client = ScriptedClient(lambda index: message(text("There are 2 proposals.")))
     answer = Agent(client, "claude-haiku-5-5", FictionalTeamData(company)).ask("Close the month.")
-    assert (answer.requests, answer.corrected, answer.text) == (2, True, "There are 2 proposals.")
+    assert (answer.requests, answer.text) == (2, "There are 2 proposals.")
+    assert answer.discarded_because

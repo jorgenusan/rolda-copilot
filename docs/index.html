@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+    <title>Rolda Copilot</title>
+    <meta name="description" content="An AI agent that prepares the close of a month for a team of 40 people, and never acts without a person. Watch real runs, step by step.">
+    <meta name="color-scheme" content="light dark">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="preload" href="fonts/barlow-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#run">Skip to the run</a>
+
+    <header class="top">
+      <div class="links">
+        <p class="brand">Rolda Copilot</p>
+        <a href="https://github.com/jorgenusan/rolda-copilot">Code and measurements on GitHub</a>
+      </div>
+      <h1>It prepares the month’s close. A&nbsp;person decides.</h1>
+      <p class="lead">An AI agent for people who manage a team. It reads clock-ins and absences, finds out what is behind
+        each problem and proposes what to do. The company and its 40 employees are fictional; every answer here is a real one.</p>
+    </header>
+
+    <main class="layout">
+      <nav class="runs" aria-label="Runs">
+        <ul id="runs"></ul>
+      </nav>
+
+      <section class="run" id="run" aria-labelledby="run-title" tabindex="-1">
+        <header class="run-head">
+          <div>
+            <h2 id="run-title"></h2>
+            <p id="run-about"></p>
+          </div>
+          <div class="controls">
+            <button type="button" role="switch" aria-checked="false" id="model-view" class="switch">
+              <span class="knob" aria-hidden="true"></span>What the model sees
+            </button>
+            <button type="button" id="replay" class="quiet">Play again</button>
+            <button type="button" id="skip" class="quiet">Skip to the end</button>
+          </div>
+        </header>
+        <p id="model-note" class="model-note" hidden>The program swaps names for codes before it sends
+          anything. This is the conversation as the model reads and writes it.</p>
+
+        <ol id="events" class="events" role="log" aria-label="Conversation"></ol>
+
+        <form id="ask" class="ask" hidden>
+          <label for="question">Ask about the team</label>
+          <div>
+            <input id="question" name="question" maxlength="1000" autocomplete="off"
+              placeholder="Who left a day open last month?">
+            <button type="submit">Ask</button>
+          </div>
+          <p class="as">
+            <label for="manager">You are</label>
+            <select id="manager">
+              <option value="owner">the owner, who sees all three workplaces</option>
+              <option value="raquel">Raquel, who manages Centro and Puerto</option>
+            </select>
+          </p>
+        </form>
+      </section>
+    </main>
+
+    <footer class="bottom">
+      <p>Recorded with <span id="model">Claude Haiku 5.5</span>. Waiting times are shortened; the ones written are the real ones.
+        Made by <a href="https://github.com/jorgenusan">Jorge Núñez</a>.</p>
+    </footer>
+    <noscript><p class="lead">This page plays recorded runs, and needs JavaScript for it.</p></noscript>
+  </body>
+</html>

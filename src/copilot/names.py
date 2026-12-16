@@ -20,8 +20,8 @@ class Names:
         Args:
             names (Mapping[str, str]): The code and the full name of everyone on the team.
             outsiders (Collection[str]): Full names of people the person asking cannot see. One gets a code, N1, N2...
-                only when the name turns up in a text, and the code stands for what was written there. So nobody can
-                go through the codes to find out who else there is.
+                only when the name turns up in a text, and comes out exactly as it was written there. So neither the
+                codes nor the spelling tell whether there is such a person.
         """
         self._names = dict(names)
         self._team = frozenset(names)
@@ -49,14 +49,12 @@ class Names:
         first, *rest = _plain(name).split()
         self._words[first].append((key, frozenset(rest)))
 
-    def _code(self, key: str) -> str:
-        """Return the code of someone on the team, or give one to an outsider."""
-        if key in self._team:
-            return key
-        if key not in self._outsiders:
-            self._outsiders[key] = f"N{len(self._outsiders) + 1}"
-            self._names[self._outsiders[key]] = key
-        return self._outsiders[key]
+    def _code(self, written: str) -> str:
+        """Give a code to an outsider's name, as it was written."""
+        if written not in self._outsiders:
+            self._outsiders[written] = f"N{len(self._outsiders) + 1}"
+            self._names[self._outsiders[written]] = written
+        return self._outsiders[written]
 
     def hide(self, text: str) -> str:
         """Replace names with codes, whatever their accents: the first name, alone or with any of the surnames.
@@ -70,11 +68,13 @@ class Names:
         pieces, end = [], 0
         for match in self._name_pattern.finditer(_plain(text)):
             first, *rest = match.group().split()
-            if not rest and first in EVERYDAY_WORDS and text[match.start()].islower():
+            if not rest and text[match.start() : match.end()] in EVERYDAY_WORDS:
                 continue
             found, length = self._who(first, rest)
             stop = match.start() + _end_of_words(match.group(), length)
-            pieces += [text[end : match.start()], " or ".join(map(self._code, found))]
+            written = text[match.start() : stop]
+            codes = found if self._team.issuperset(found) else [self._code(written)]
+            pieces += [text[end : match.start()], " or ".join(codes)]
             end = stop
         return "".join([*pieces, text[end:]])
 

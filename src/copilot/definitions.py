@@ -45,5 +45,8 @@ def check_arguments(tool: ToolParam, arguments: Mapping[str, Any]) -> None:
     for argument, definition in properties.items():
         if "enum" in definition and arguments[argument] not in definition["enum"]:
             raise ToolError(f"{argument} must be one of: {', '.join(definition['enum'])}.")
-        if arguments[argument] is None and "null" not in definition["type"]:
-            raise ToolError(f"{argument} cannot be null.")
+        if arguments[argument] is None:
+            if "null" not in definition["type"]:
+                raise ToolError(f"{argument} cannot be null.")
+        elif not isinstance(arguments[argument], str):
+            raise ToolError(f"{argument} must be a text.")
