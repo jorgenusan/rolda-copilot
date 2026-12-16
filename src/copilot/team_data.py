@@ -32,12 +32,20 @@ class AbsenceStatus(StrEnum):
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class OpenDay:
-    """A past day whose shift was never closed."""
+class PersonDay:
+    """One person's working day."""
 
     person: str
     workplace: str
     day: date
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class IncompleteDays:
+    """Past working days that need a correction, oldest first."""
+
+    open_days: Sequence[PersonDay]
+    days_without_clock_in: Sequence[PersonDay]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -82,12 +90,11 @@ class WorkedDay:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class HoursSummary:
-    """The hours of a period, by person and by workplace, and the days that stand out."""
+    """The hours of a period, by person and by workplace, and the unusually long days."""
 
     people: Sequence[Hours]
     workplaces: Sequence[Hours]
     long_days: Sequence[WorkedDay]
-    days_without_clock_in: Sequence[WorkedDay]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -133,8 +140,8 @@ class TeamData(Protocol):
         """Tell where everyone is right now."""
         ...
 
-    def find_open_days(self, *, person: str | None, workplace: str | None, period: Period) -> Sequence[OpenDay]:
-        """List the past days still open, oldest first."""
+    def find_incomplete_days(self, *, person: str | None, workplace: str | None, period: Period) -> IncompleteDays:
+        """List the past days still open and the working days without any clock-in."""
         ...
 
     def hours_summary(self, *, person: str | None, workplace: str | None, period: Period) -> HoursSummary:
