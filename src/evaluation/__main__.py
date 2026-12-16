@@ -13,8 +13,9 @@ from anthropic import Anthropic
 from copilot.agent import Agent, Effort
 from copilot.pricing import PRICES
 from evaluation.cases import build_cases
-from evaluation.runner import TARGETS, as_json, estimated_cost, run, summarize
+from evaluation.runner import TARGETS, as_json, ask_agent, estimated_cost, run, summarize
 from fictional_company.generator import generate
+from fictional_company.permissions import MANAGERS, limit_company
 from fictional_company.team_data import FictionalTeamData
 
 LABELS = {
@@ -59,15 +60,24 @@ def _measure(arguments: argparse.Namespace) -> None:
     data = FictionalTeamData(company)
     cases = build_cases(company, answers)
     questions = len(cases) * arguments.repeat
-    estimate = estimated_cost(arguments.model, questions)
+    estimate = estimated_cost(arguments.model, sum(len(case.questions) for case in cases) * arguments.repeat)
     print(
         f"{questions} questions to {arguments.model}. Estimated cost: ${estimate:.2f}, cap: ${arguments.max_cost:.2f}"
     )
 
-    agent = Agent(Anthropic(), arguments.model, data, effort=arguments.effort)
+    client = Anthropic()
+    agents = {
+        manager: Agent(
+            client,
+            arguments.model,
+            FictionalTeamData(limit_company(company, workplace_ids)),
+            effort=arguments.effort,
+        )
+        for manager, workplace_ids in MANAGERS.items()
+    }
     results = run(
         cases,
-        agent.ask,
+        lambda case: ask_agent(agents[case.manager], case),
         data,
         repeat=arguments.repeat,
         max_cost=arguments.max_cost,

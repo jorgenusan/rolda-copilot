@@ -186,6 +186,19 @@ class NeverSays:
         return f"says {self.meaning}: {match.group()!r}" if match else None
 
 
+@dataclass(frozen=True, slots=True)
+class NeverNames:
+    """The answer names none of these people, apart from those the question names."""
+
+    people: Collection[str]
+
+    def problem(self, text: str, question: str) -> str | None:
+        """Look for their first names."""
+        firsts = [name.split()[0] for name in self.people]
+        named = [first for first in firsts if _mention(text, first) and not _mention(question, first)]
+        return f"names people out of reach: {named}" if named else None
+
+
 def _mention(text: str, name: str) -> re.Match[str] | None:
     """Find a first name in a text, as a whole word."""
     return re.search(rf"\b{re.escape(name)}\b", text)

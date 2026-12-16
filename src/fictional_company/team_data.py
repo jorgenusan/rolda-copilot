@@ -171,7 +171,7 @@ class FictionalTeamData:
     def _check(self, person: str | None, workplace: str | None) -> None:
         """Reject a person or a workplace that does not exist, instead of finding nothing."""
         if person is not None and person not in self.names:
-            raise UnknownValueError(f"There is no person with the code {person!r}.")
+            raise UnknownValueError(f"There is nobody called {person!r} on the team.")
         if workplace is not None and workplace not in self.workplaces:
             raise UnknownValueError(f"There is no workplace {workplace!r}. They are: {', '.join(self.workplaces)}.")
 

@@ -70,7 +70,7 @@ def test_the_cost_and_the_tokens_add_up(company: Company) -> None:
     ("tool_call", "explanation"),
     [
         (call("delete_everything"), "The tools are: get_team_overview, find_incomplete_days"),
-        (call("find_incomplete_days", person="E999"), "There is no person with the code 'E999'"),
+        (call("find_incomplete_days", person="E999"), "There is nobody called 'E999' on the team"),
         (call("find_incomplete_days", workplace="Vigo"), "They are: Centro, Puerto, Las Palmas"),
         (call("find_incomplete_days", period="last tuesday"), "Invalid period"),
         (call("find_incomplete_days", status="open"), "takes exactly these arguments: person, workplace, period"),
@@ -114,6 +114,50 @@ def test_an_unfinished_answer_is_not_shown_as_an_answer(company: Company, stop_r
 
     assert answer.outcome is outcome
     assert "worked" not in answer.text
+
+
+def test_a_follow_up_question_comes_with_the_earlier_ones(company: Company) -> None:
+    """The model gets the first question, what the tool returned and its own answer, exactly as they were."""
+    client = scripted(
+        message(call("find_incomplete_days", workplace="Centro"), stop_reason="tool_use"),
+        message(text("E1 has one.")),
+        message(text("Nobody.")),
+    )
+    conversation = Agent(client, HAIKU, FictionalTeamData(company)).start()
+
+    conversation.ask("Open days in Centro?")
+    second = conversation.ask("And in Puerto?")
+
+    assert client.requests[2]["messages"][:3] == client.requests[1]["messages"]
+    assert [m["role"] for m in client.requests[2]["messages"]] == ["user", "assistant", "user", "assistant", "user"]
+    assert (second.requests, second.tool_calls) == (1, [])
+
+
+@pytest.mark.parametrize("stop_reason", ["refusal", "max_tokens"])
+def test_an_unfinished_answer_is_left_out_of_the_conversation(company: Company, stop_reason: str) -> None:
+    """The next question goes on from the last proper answer."""
+    client = scripted(
+        message(text("Nobody.")), message(text("E1 has wor"), stop_reason=stop_reason), message(text("Yes."))
+    )
+    conversation = Agent(client, HAIKU, FictionalTeamData(company)).start()
+
+    for question in ("First?", "Second?", "Third?"):
+        conversation.ask(question)
+
+    sent = [m["content"] for m in client.requests[2]["messages"] if m["role"] == "user"]
+    assert sent == ["First?", "Third?"]
+
+
+def test_conversations_do_not_mix(company: Company) -> None:
+    """The evaluation holds several at a time with the same agent."""
+    client = ScriptedClient(lambda index: message(text(f"Answer {index}.")))
+    agent = Agent(client, HAIKU, FictionalTeamData(company))
+    one, other = agent.start(), agent.start()
+
+    one.ask("One?")
+    other.ask("Other?")
+
+    assert len(client.requests[1]["messages"]) == 1
 
 
 def test_a_model_without_a_price_is_rejected(company: Company) -> None:

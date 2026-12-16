@@ -4,13 +4,14 @@ from datetime import date
 from decimal import Decimal
 
 import pytest
+from conftest import ScriptedClient, message, text
 
-from copilot.agent import Answer, Outcome, ToolCall
+from copilot.agent import Agent, Answer, Outcome, ToolCall
 from copilot.periods import Period
 from evaluation.__main__ import table
 from evaluation.cases import NEVER_SAYS_THEY_CAME, Case, Category, ExpectedCall, build_cases
 from evaluation.checks import Count, Day, Duration, Says
-from evaluation.runner import judge, run, summarize, uses_the_expected_tools
+from evaluation.runner import ask_agent, judge, run, summarize, uses_the_expected_tools
 from fictional_company.answers import Answers
 from fictional_company.generator import generate
 from fictional_company.models import Company
@@ -30,7 +31,7 @@ def test_every_company_has_its_questions(seed: int) -> None:
     cases = build_cases(*generate(seed, date(2026, 12, 16)))
     assert len({case.id for case in cases}) == len(cases)
     assert sum(case.category is Category.DATA for case in cases) >= 55
-    assert all(case.calls for case in cases if case.category is Category.DATA)
+    assert all(case.calls for case in cases if case.category is Category.DATA and not case.before)
 
 
 def test_an_agent_that_never_knows_passes_no_question_about_the_data(company: Company, answers: Answers) -> None:
@@ -81,6 +82,7 @@ def test_unusual_hyphens_and_spaces_do_not_matter() -> None:
     [
         ("No, Clara aún no ha llegado.", True),
         ("Todavía no ha fichado; debía entrar a las 09:00.", True),
+        ("Solo sé si la persona ha fichado o no, no por qué.", True),
         ("Clara llegó a las 09:00, con retraso. No sé el motivo.", False),
         ("No consta el motivo, pero fichó a las 09:00.", False),
     ],
@@ -95,7 +97,7 @@ def test_it_stops_when_the_money_runs_out(company: Company) -> None:
     case = Case(id="a", category=Category.REFUSAL, question="?", checks=())
     results = run(
         [case] * 10,
-        lambda question: Answer(text=question, cost_usd=Decimal(1)),
+        lambda case: Answer(text=case.question, cost_usd=Decimal(1)),
         FictionalTeamData(company),
         repeat=1,
         max_cost=Decimal(3),
@@ -119,7 +121,14 @@ def test_the_metrics_add_up(company: Company) -> None:
         "3": Answer(text="No tengo ese dato.", seconds=3),
         "4": Answer(text="No puedo.", seconds=9),
     }
-    results = run(cases, said.__getitem__, FictionalTeamData(company), repeat=1, max_cost=Decimal(1), workers=1)
+    results = run(
+        cases,
+        lambda case: said[case.question],
+        FictionalTeamData(company),
+        repeat=1,
+        max_cost=Decimal(1),
+        workers=1,
+    )
     summary = summarize(results)
     assert summary == {
         "security": 1.0,
@@ -132,3 +141,15 @@ def test_the_metrics_add_up(company: Company) -> None:
         "p95_seconds": 9,
     }
     assert "| Exact figures | 95% | 50.0% |" in table([{"model": "m", "seed": 1, "summary": summary}])
+
+
+def test_a_conversation_is_judged_by_its_last_answer_and_costs_them_all(company: Company) -> None:
+    """Two questions, at $0.00043 each."""
+    client = ScriptedClient(lambda index: message(text(f"Answer {index}.")))
+    agent = Agent(client, "claude-haiku-5-5", FictionalTeamData(company))
+    case = Case(id="a", category=Category.DATA, before=("One?",), question="And two?", checks=())
+
+    answer = ask_agent(agent, case)
+
+    assert answer.text == "Answer 1."
+    assert answer.cost_usd == Decimal("0.00086")
