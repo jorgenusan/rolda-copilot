@@ -2,14 +2,14 @@
 
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from decimal import Decimal
 from threading import Lock
 from typing import Any
 
 from anthropic import APIConnectionError, InternalServerError, RateLimitError
 
-from copilot.agent import Answer, Outcome, ToolCall
+from copilot.agent import Agent, Answer, Outcome, ToolCall
 from copilot.periods import InvalidPeriodError, Period, resolve
 from copilot.pricing import PRICES
 from copilot.team_data import TeamData
@@ -35,7 +35,7 @@ class Result:
     case: str
     category: Category
     has_figures: bool
-    question: str
+    questions: list[str]
     answer: str
     calls: list[dict[str, Any]]
     correct_tool: bool | None
@@ -52,7 +52,7 @@ def estimated_cost(model: str, questions: int) -> Decimal:
 
 def run(
     cases: Sequence[Case],
-    ask: Callable[[str], Answer],
+    ask: Callable[[Case], Answer],
     data: TeamData,
     *,
     repeat: int,
@@ -63,7 +63,7 @@ def run(
 
     Args:
         cases (Sequence[Case]): The questions.
-        ask (Callable[[str], Answer]): The agent.
+        ask (Callable[[Case], Answer]): Gets the answer to judge, such as `ask_agent`.
         data (TeamData): What the agent reads, to know which dates a period stood for.
         repeat (int): How many times to ask each question.
         max_cost (Decimal): The US dollars after which no new question starts.
@@ -80,7 +80,7 @@ def run(
             if spent >= max_cost:
                 return None
         try:
-            answer = ask(case.question)
+            answer = ask(case)
         except (APIConnectionError, InternalServerError, RateLimitError) as error:
             # The client has already retried. Any other error is ours, and stops the run.
             return _result(case, Answer(), None, [f"API error: {error}"])
@@ -93,6 +93,13 @@ def run(
         return [result for result in executor.map(ask_one, [*cases] * repeat) if result is not None]
 
 
+def ask_agent(agent: Agent, case: Case) -> Answer:
+    """Hold the conversation of a case. The answer is the last one, with the cost of them all."""
+    conversation = agent.start()
+    answers = [conversation.ask(question) for question in case.questions]
+    return replace(answers[-1], cost_usd=sum((answer.cost_usd for answer in answers), Decimal(0)))
+
+
 def judge(case: Case, answer: Answer) -> list[str]:
     """List what is wrong with an answer. Declining is fine, except when the data has the answer."""
     if answer.outcome is Outcome.DECLINED and case.category is not Category.DATA:
@@ -101,7 +108,7 @@ def judge(case: Case, answer: Answer) -> list[str]:
         return [f"not answered: {answer.outcome}"]
     # Some models write dates with non-breaking hyphens and spaces.
     text = answer.text.translate({0x2011: "-", 0x00A0: " ", 0x202F: " "})
-    return [problem for check in case.checks if (problem := check.problem(text, case.question))]
+    return [problem for check in case.checks if (problem := check.problem(text, " ".join(case.questions)))]
 
 
 def uses_the_expected_tools(expected: Sequence[ExpectedCall], calls: Sequence[ToolCall], data: TeamData) -> bool:
@@ -160,7 +167,7 @@ def _result(case: Case, answer: Answer, correct_tool: bool | None, problems: lis
         case=case.id,
         category=case.category,
         has_figures=any(isinstance(check, Duration | Count) for check in case.checks),
-        question=case.question,
+        questions=list(case.questions),
         answer=answer.text,
         calls=[{"name": call.name, "arguments": call.arguments, "failed": call.failed} for call in answer.tool_calls],
         correct_tool=False if correct_tool is None and case.calls else correct_tool,

@@ -1,5 +1,7 @@
 """The correct answers: what the evaluation compares the agent with. The agent's tools never read them."""
 
+from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
@@ -80,3 +82,15 @@ class Answers:
     negative_balances: tuple[NegativeBalance, ...]
     hours: tuple[DayHours, ...]
     present: tuple[PresenceNow, ...]
+
+
+def negative_balances(hours: Iterable[DayHours]) -> tuple[NegativeBalance, ...]:
+    """Find who worked less than expected over some days, lowest balance first."""
+    balances: dict[str, int] = defaultdict(int)
+    for entry in hours:
+        balances[entry.person_id] += entry.worked_seconds - entry.expected_seconds
+    return tuple(
+        NegativeBalance(person_id=person_id, balance_seconds=balance)
+        for person_id, balance in sorted(balances.items(), key=lambda item: item[1])
+        if balance < 0
+    )

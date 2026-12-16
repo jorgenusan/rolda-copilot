@@ -21,7 +21,7 @@ from copilot.team_data import (
 
 MAX_ROWS = 20
 
-PERSON = {"type": ["string", "null"], "description": "A person's code, or null for everyone."}
+PERSON = {"type": ["string", "null"], "description": "A person, written as E1, or null for everyone."}
 WORKPLACE = {"type": ["string", "null"], "description": "A workplace's name, or null for all of them."}
 PERIOD_FORMAT = (
     f"One of {', '.join(NAMED_PERIODS)}; or a day as YYYY-MM-DD; or a range as YYYY-MM-DD/YYYY-MM-DD. "

@@ -10,7 +10,7 @@ Proof of concept of an AI agent for people who manage a team: they ask about clo
 2. An agent used from the terminal, with read-only tools.
 3. An evaluation that compares models on accuracy, cost and response time.
 
-It has no web interface, users or database, and it connects to no real system.
+It has no web interface or database, and it connects to no real system.
 
 ## Rules
 
@@ -44,7 +44,9 @@ Put the API key in `.env` as `ANTHROPIC_API_KEY=...`, and then:
 uv run --env-file .env python -m fictional_company.ask "Who left Monday 2 November open?"
 ```
 
-It prints the answer, the tools used, the tokens, the cost and the time. `--model` or `COPILOT_MODEL` choose the model.
+It prints the answer, the tools used, the tokens, the cost and the time. `--model` or `COPILOT_MODEL` choose the model. Without a question it starts a conversation, where "and in Puerto?" works.
+
+**Who is asking.** `--as raquel` asks as a manager who only runs Centro and Puerto. The limit is not an instruction to the model: the agent gets a company in which Las Palmas does not exist, so no question can bring it out. Someone who also works at another workplace appears with the days they work at hers.
 
 It has four read-only tools: who is in right now, incomplete days, hours and balance, and absences. Code calculates every figure, results show 20 rows at most with the real total, and the reason for a sick leave is never sent to the model.
 
@@ -84,9 +86,7 @@ Reading the answers found more than the percentages did:
 
 ### What it does not prove
 
-- **Permissions.** There are no users here: a manager who only runs two workplaces has to be limited by the integration.
 - **How people really ask.** The same person wrote the tools and the questions, and the second company gets the same questions with other names and dates.
-- **Conversations.** Every question stands alone, so "and in Puerto?" does not work.
 - **Labour law, reports and changes to the data**, which were left out.
 
 ### Measure again

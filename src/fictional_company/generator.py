@@ -18,10 +18,10 @@ from fictional_company.answers import (
     DayHours,
     LongDay,
     MissingDay,
-    NegativeBalance,
     OpenDay,
     Presence,
     PresenceNow,
+    negative_balances,
 )
 from fictional_company.models import (
     Absence,
@@ -336,12 +336,10 @@ def _breaks(rng: Random, working_day: WorkingDay) -> tuple[Break, ...]:
 def _answers(outcomes: list[_Outcome], hours: list[DayHours], present: list[PresenceNow]) -> Answers:
     """Write down the correct answer of every decided anomaly, oldest first."""
     by_outcome: dict[_Outcome, list[DayHours]] = defaultdict(list)
-    balances: dict[str, int] = defaultdict(int)
     for outcome, entry in sorted(
         zip(outcomes, hours, strict=True), key=lambda decided: (decided[1].day, decided[1].person_id)
     ):
         by_outcome[outcome].append(entry)
-        balances[entry.person_id] += entry.worked_seconds - entry.expected_seconds
 
     return Answers(
         open_days=tuple(
@@ -361,11 +359,7 @@ def _answers(outcomes: list[_Outcome], hours: list[DayHours], present: list[Pres
             MissingDay(person_id=entry.person_id, workplace_id=entry.workplace_id, day=entry.day)
             for entry in by_outcome[_Outcome.MISSING]
         ),
-        negative_balances=tuple(
-            NegativeBalance(person_id=person_id, balance_seconds=balance)
-            for person_id, balance in sorted(balances.items(), key=lambda item: item[1])
-            if balance < 0
-        ),
+        negative_balances=negative_balances(hours),
         hours=tuple(hours),
         present=tuple(present),
     )
