@@ -61,6 +61,7 @@ def test_someone_at_two_workplaces_shows_only_one(company: Company, answers: Ans
     assert [workplace.name for workplace in summary.workplaces] == [PUERTO.name]
     absences = data.list_absences(person=None, workplace=None, period=None, status=None)
     assert {name for absence in absences for name in absence.workplaces} <= {PUERTO.name}
+    assert limited.notes == tuple(note for note in company.notes if note.workplace_id == PUERTO.id) != company.notes
 
 
 def test_a_hidden_workplace_is_like_one_that_does_not_exist(company: Company) -> None:

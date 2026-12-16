@@ -7,12 +7,15 @@ from zoneinfo import ZoneInfo
 
 from copilot.periods import Period
 from copilot.team_data import (
+    LONG_DAY_SECONDS,
     Absence,
     AbsenceStatus,
+    DayState,
     Hours,
     HoursSummary,
     IncompleteDays,
     PersonDay,
+    PersonDayDetail,
     Presence,
     TeamOverview,
     UnknownValueError,
@@ -20,8 +23,6 @@ from copilot.team_data import (
 )
 from fictional_company.models import Company, Shift
 from fictional_company.workdays import WorkingDay, expected_seconds, working_days
-
-LONG_DAY_SECONDS = 12 * 3600
 
 
 class FictionalTeamData:
@@ -33,6 +34,9 @@ class FictionalTeamData:
         self._workplaces = {workplace.id: workplace.name for workplace in company.workplaces}
         self._zones = {workplace.id: ZoneInfo(workplace.timezone) for workplace in company.workplaces}
         self._shifts = {(shift.person_id, shift.day): shift for shift in company.shifts}
+        self._notes: dict[tuple[str, date], list[str]] = defaultdict(list)
+        for note in company.notes:
+            self._notes[note.person_id, note.day].append(note.text)
 
     @property
     def today(self) -> date:
@@ -125,6 +129,31 @@ class FictionalTeamData:
             long_days=long_days,
         )
 
+    def person_days(self, *, person: str, period: Period) -> Sequence[PersonDayDetail]:
+        """List someone's past working days with all their details, oldest first."""
+        details = []
+        for working_day in self._working_days(person, None, period):
+            scheduled = working_day.scheduled
+            shift = self._shifts.get((person, working_day.day))
+            state = DayState.NO_CLOCK_IN if shift is None else DayState.CLOSED if shift.ended_at else DayState.OPEN
+            details.append(
+                PersonDayDetail(
+                    day=working_day.day,
+                    workplace=self._workplaces[scheduled.workplace_id],
+                    state=state,
+                    scheduled_start=scheduled.start,
+                    scheduled_end=scheduled.end,
+                    clocked_in=self._local(shift.started_at, shift.workplace_id).time() if shift else None,
+                    clocked_out=self._local(shift.ended_at, shift.workplace_id).time()
+                    if shift and shift.ended_at
+                    else None,
+                    expected_seconds=expected_seconds(scheduled),
+                    worked_seconds=_worked_seconds(shift),
+                    notes=tuple(self._notes.get((person, working_day.day), ())),
+                )
+            )
+        return details
+
     def list_absences(
         self, *, person: str | None, workplace: str | None, period: Period | None, status: AbsenceStatus | None
     ) -> Sequence[Absence]:
@@ -136,6 +165,7 @@ class FictionalTeamData:
         }
         return [
             Absence(
+                request=absence.id,
                 person=absence.person_id,
                 workplaces=workplaces[absence.person_id],
                 kind=absence.kind,

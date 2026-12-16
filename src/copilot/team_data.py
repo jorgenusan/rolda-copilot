@@ -16,6 +16,19 @@ class UnknownValueError(ValueError):
     """The model asked for a person or a workplace that does not exist."""
 
 
+# A day this much shorter than scheduled is worth noticing, and one this long is unusual.
+SHORT_BY_SECONDS = 15 * 60
+LONG_DAY_SECONDS = 12 * 3600
+
+
+class DayState(StrEnum):
+    """Whether a past working day has its clock-in and its clock-out."""
+
+    CLOSED = "closed"
+    OPEN = "open"
+    NO_CLOCK_IN = "no_clock_in"
+
+
 class AbsenceKind(StrEnum):
     """Why a person is away."""
 
@@ -98,9 +111,36 @@ class HoursSummary:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class Absence:
-    """Whole days away, both ends included."""
+class PersonDayDetail:
+    """Everything on record about one past working day of one person. `notes` are the employee's own words."""
 
+    day: date
+    workplace: str
+    state: DayState
+    scheduled_start: time
+    scheduled_end: time
+    clocked_in: time | None
+    clocked_out: time | None
+    expected_seconds: int
+    worked_seconds: int
+    notes: Sequence[str]
+
+    @property
+    def is_short(self) -> bool:
+        """Tell whether a closed day was clearly shorter than scheduled."""
+        return self.state is DayState.CLOSED and self.worked_seconds <= self.expected_seconds - SHORT_BY_SECONDS
+
+    @property
+    def is_long(self) -> bool:
+        """Tell whether the day was unusually long."""
+        return self.worked_seconds >= LONG_DAY_SECONDS
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Absence:
+    """Whole days away, both ends included. `request` identifies it."""
+
+    request: str
     person: str
     workplaces: Sequence[str]
     kind: AbsenceKind
@@ -146,6 +186,10 @@ class TeamData(Protocol):
 
     def hours_summary(self, *, person: str | None, workplace: str | None, period: Period) -> HoursSummary:
         """Add up the hours of a period. An open shift counts as no worked time."""
+        ...
+
+    def person_days(self, *, person: str, period: Period) -> Sequence[PersonDayDetail]:
+        """List someone's past working days with all their details, oldest first."""
         ...
 
     def list_absences(

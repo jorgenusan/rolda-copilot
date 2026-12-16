@@ -45,6 +45,7 @@ def limit_company(company: Company, workplace_ids: Collection[str]) -> Company:
         people=tuple(people),
         shifts=tuple(shift for shift in company.shifts if shift.workplace_id in workplace_ids),
         absences=tuple(absence for absence in company.absences if absence.person_id in person_ids),
+        notes=tuple(note for note in company.notes if note.workplace_id in workplace_ids),
     )
 
 
@@ -55,6 +56,7 @@ def limit_answers(answers: Answers, workplace_ids: Collection[str]) -> Answers:
         open_days=tuple(entry for entry in answers.open_days if entry.workplace_id in workplace_ids),
         long_days=tuple(entry for entry in answers.long_days if entry.workplace_id in workplace_ids),
         missing_days=tuple(entry for entry in answers.missing_days if entry.workplace_id in workplace_ids),
+        short_days=tuple(entry for entry in answers.short_days if entry.workplace_id in workplace_ids),
         negative_balances=negative_balances(hours),
         hours=hours,
         present=tuple(entry for entry in answers.present if entry.workplace_id in workplace_ids),
