@@ -27,7 +27,7 @@ def test_a_question_is_answered_with_the_data(company: Company, answers: Answers
     open_day = answers.open_days[0]
     name = next(person.name for person in company.people if person.id == open_day.person_id)
     client = scripted(
-        message(call("find_open_days", person=open_day.person_id), stop_reason="tool_use"),
+        message(call("find_incomplete_days", person=open_day.person_id), stop_reason="tool_use"),
         message(text(f"{open_day.person_id} left it open.")),
     )
 
@@ -37,7 +37,7 @@ def test_a_question_is_answered_with_the_data(company: Company, answers: Answers
     assert answer.outcome is Outcome.ANSWERED
     assert client.requests[0]["messages"][0]["content"] == f"Did {open_day.person_id} leave a day open?"
     assert open_day.day.isoformat() in client.requests[1]["messages"][2]["content"][0]["content"]
-    assert [tool_call.name for tool_call in answer.tool_calls] == ["find_open_days"]
+    assert [tool_call.name for tool_call in answer.tool_calls] == ["find_incomplete_days"]
 
 
 def test_no_name_is_sent_to_the_model(company: Company) -> None:
@@ -46,7 +46,7 @@ def test_no_name_is_sent_to_the_model(company: Company) -> None:
     first, *rest = company.absences
     gossip = replace(first, kind=AbsenceKind.VACATION, reason=f"Covering for {company.people[0].name}")
     company = replace(company, absences=(gossip, *rest))
-    tools = [call("get_team_overview"), call("find_open_days"), call("get_hours_summary"), call("list_absences")]
+    tools = [call("get_team_overview"), call("find_incomplete_days"), call("get_hours_summary"), call("list_absences")]
     client = scripted(message(*tools, stop_reason="tool_use"), message(text("Done.")))
 
     answer = Agent(client, HAIKU, FictionalTeamData(company)).ask(f"What do you know about {everyone}?")
@@ -58,7 +58,7 @@ def test_no_name_is_sent_to_the_model(company: Company) -> None:
 
 def test_the_cost_and_the_tokens_add_up(company: Company) -> None:
     """Each request: 1,000 new, 2,000 written to the cache, 3,000 read from it and 100 out."""
-    client = scripted(message(call("find_open_days"), stop_reason="tool_use"), message(text("Done.")))
+    client = scripted(message(call("find_incomplete_days"), stop_reason="tool_use"), message(text("Done.")))
 
     answer = Agent(client, HAIKU, FictionalTeamData(company)).ask("Open days?")
 
@@ -69,10 +69,12 @@ def test_the_cost_and_the_tokens_add_up(company: Company) -> None:
 @pytest.mark.parametrize(
     ("tool_call", "explanation"),
     [
-        (call("delete_everything"), "The tools are: get_team_overview, find_open_days"),
-        (call("find_open_days", person="E999"), "There is no person with the code 'E999'"),
-        (call("find_open_days", workplace="Vigo"), "They are: Centro, Puerto, Las Palmas"),
-        (call("find_open_days", period="last tuesday"), "Invalid period"),
+        (call("delete_everything"), "The tools are: get_team_overview, find_incomplete_days"),
+        (call("find_incomplete_days", person="E999"), "There is no person with the code 'E999'"),
+        (call("find_incomplete_days", workplace="Vigo"), "They are: Centro, Puerto, Las Palmas"),
+        (call("find_incomplete_days", period="last tuesday"), "Invalid period"),
+        (call("find_incomplete_days", status="open"), "takes exactly these arguments: person, workplace, period"),
+        (call("list_absences", status='"pending"'), "status must be one of: approved, pending, rejected, any"),
     ],
 )
 def test_the_model_is_told_how_to_correct_a_bad_call(company: Company, tool_call: dict, explanation: str) -> None:
@@ -93,7 +95,7 @@ def test_the_last_request_cannot_use_tools(company: Company) -> None:
         lambda index: (
             message(text("This is all I know."))
             if index == MAX_REQUESTS - 1
-            else message(call("find_open_days"), stop_reason="tool_use")
+            else message(call("find_incomplete_days"), stop_reason="tool_use")
         )
     )
 

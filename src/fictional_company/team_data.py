@@ -11,7 +11,8 @@ from copilot.team_data import (
     AbsenceStatus,
     Hours,
     HoursSummary,
-    OpenDay,
+    IncompleteDays,
+    PersonDay,
     Presence,
     TeamOverview,
     UnknownValueError,
@@ -82,24 +83,30 @@ class FictionalTeamData:
             away=[absence.person for absence in away],
         )
 
-    def find_open_days(self, *, person: str | None, workplace: str | None, period: Period) -> Sequence[OpenDay]:
-        """List the past days still open, oldest first."""
-        self._check(person, workplace)
-        return [
-            OpenDay(person=shift.person_id, workplace=self._workplaces[shift.workplace_id], day=shift.day)
-            for shift in self._company.shifts
-            if shift.ended_at is None
-            and shift.day < self.today
-            and shift.day in period
-            and person in (None, shift.person_id)
-            and workplace in (None, self._workplaces[shift.workplace_id])
-        ]
+    def find_incomplete_days(self, *, person: str | None, workplace: str | None, period: Period) -> IncompleteDays:
+        """List the past days still open and the working days without any clock-in."""
+        open_days, missing_days = [], []
+        for working_day in self._working_days(person, workplace, period):
+            shift = self._shifts.get((working_day.person_id, working_day.day))
+            if shift is not None and shift.ended_at is not None:
+                continue
+            (missing_days if shift is None else open_days).append(
+                PersonDay(
+                    person=working_day.person_id,
+                    workplace=self._workplaces[working_day.scheduled.workplace_id],
+                    day=working_day.day,
+                )
+            )
+        return IncompleteDays(
+            open_days=sorted(open_days, key=lambda day: day.day),
+            days_without_clock_in=sorted(missing_days, key=lambda day: day.day),
+        )
 
     def hours_summary(self, *, person: str | None, workplace: str | None, period: Period) -> HoursSummary:
         """Add up the hours of a period. An open shift counts as no worked time."""
         by_person: dict[str, list[tuple[int, int]]] = defaultdict(list)
         by_workplace: dict[str, list[tuple[int, int]]] = defaultdict(list)
-        long_days, missing_days = [], []
+        long_days = []
         for working_day in self._working_days(person, workplace, period):
             shift = self._shifts.get((working_day.person_id, working_day.day))
             worked = _worked_seconds(shift)
@@ -110,15 +117,12 @@ class FictionalTeamData:
             day = WorkedDay(
                 person=working_day.person_id, workplace=workplace_name, day=working_day.day, worked_seconds=worked
             )
-            if shift is None:
-                missing_days.append(day)
-            elif worked >= LONG_DAY_SECONDS:
+            if worked >= LONG_DAY_SECONDS:
                 long_days.append(day)
         return HoursSummary(
             people=_add_up(by_person),
             workplaces=_add_up(by_workplace),
-            long_days=sorted(long_days, key=lambda day: day.day),
-            days_without_clock_in=sorted(missing_days, key=lambda day: day.day),
+            long_days=long_days,
         )
 
     def list_absences(

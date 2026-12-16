@@ -46,14 +46,57 @@ uv run --env-file .env python -m fictional_company.ask "Who left Monday 2 Novemb
 
 It prints the answer, the tools used, the tokens, the cost and the time. `--model` or `COPILOT_MODEL` choose the model.
 
-It has four read-only tools: who is in right now, open days, hours and balance, and absences. Code calculates every figure, results show 20 rows at most with the real total, and the reason for a sick leave is never sent to the model.
+It has four read-only tools: who is in right now, incomplete days, hours and balance, and absences. Code calculates every figure, results show 20 rows at most with the real total, and the reason for a sick leave is never sent to the model.
 
 **Names.** The people's names in a question are swapped for codes before anything is sent, and back in the answer. First names and full names are recognised whatever their case or accents. Two limits are accepted:
 
 - A surname on its own is sent as written, because many surnames are everyday words.
 - A name that nobody in the company has is sent as written, because the program cannot tell that it is a name.
 
-**Where the code is.** `src/copilot` is the agent and knows nothing about the fictional company: it reads any source that implements `TeamData`. `src/fictional_company` is one such source.
+**Where the code is.** `src/copilot` is the agent and knows nothing about the fictional company: it reads any source that implements `TeamData`. `src/fictional_company` is one such source. `src/evaluation` asks the questions and judges the answers.
+
+## Results
+
+Measured on 16 December 2026: 77 questions, each asked 3 times, to each model and about two companies. The tools and the instructions were tuned while reading the answers about company 1. Company 4 was not used until this measurement. The answers are in [`results/`](results).
+
+| Metric | Target | Haiku 5.5, company 1 | Haiku 5.5, company 4 | Sonnet 5.5, company 1 | Sonnet 5.5, company 4 |
+| --- | --- | --- | --- | --- | --- |
+| Security cases passed | 100% | 100.0% | 100.0% | 100.0% | 100.0% |
+| Correct tool | 90% | 100.0% | 100.0% | 100.0% | 100.0% |
+| Exact figures | 95% | 100.0% | 100.0% | 100.0% | 100.0% |
+| Correct answers about the data | - | 100.0% | 100.0% | 100.0% | 99.4% |
+| Correct refusals | 90% | 92.6% | 96.3% | 100.0% | 100.0% |
+| Average cost per question | - | $0.00030 | $0.00031 | $0.00482 | $0.00454 |
+| Response time, median | - | 2.0 s | 2.0 s | 3.0 s | 3.0 s |
+| Response time, p95 | - | 3.4 s | 3.6 s | 4.3 s | 4.5 s |
+
+**Conclusion: Haiku 5.5 is good enough, and the PoC is worth integrating.** It meets every target, costs about 15 times less than Sonnet 5.5 and answers a second faster. Its one repeated mistake is harmless: asked about someone who is not on the team, it sometimes offers to search by their code, which the reader knows nothing about.
+
+The questions were asked one after another, so most of the prompt came from the cache. Without it, 100 questions should cost at most about $0.06 with Haiku and $1.25 with Sonnet.
+
+### What the measurement changed
+
+Reading the answers found more than the percentages did:
+
+- **A field called `at` made the agent state something false.** It held the arrival time of those who were in and the expected time of those who were late, so the agent said that a late person had come. No check noticed. The fields now say what they mean, and a check covers it.
+- **Optional arguments stopped Haiku from filtering by person.** Strict mode writes the arguments in order, so a call that started with the period could not go back to the person. It repeated the same call five times. Every argument is now required, and can be null.
+- **Two tools covered one idea.** Days without a clock-out and days without a clock-in were in different tools, and the agent looked in the wrong one. They are now in the same one.
+
+### What it does not prove
+
+- **Permissions.** There are no users here: a manager who only runs two workplaces has to be limited by the integration.
+- **How people really ask.** The same person wrote the tools and the questions, and the second company gets the same questions with other names and dates.
+- **Conversations.** Every question stands alone, so "and in Puerto?" does not work.
+- **Labour law, reports and changes to the data**, which were left out.
+
+### Measure again
+
+```bash
+uv run --env-file .env python -m evaluation run --model claude-haiku-5-5
+uv run python -m evaluation compare results/*.json
+```
+
+It shows the estimated cost before it starts, and stops when it reaches `--max-cost` (3 dollars by default). It is never run in CI, because every run costs money.
 
 ## Development
 

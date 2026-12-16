@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 from anthropic.types import Message
 
+from copilot.tools import DEFINITIONS
 from fictional_company.answers import Answers
 from fictional_company.generator import generate
 from fictional_company.models import Company
@@ -66,9 +67,16 @@ def text(content: str) -> dict[str, Any]:
     return {"type": "text", "text": content}
 
 
+def complete(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+    """Fill in the arguments a call does not mention, as strict mode makes the model do."""
+    schema = next((tool["input_schema"] for tool in DEFINITIONS if tool["name"] == name), {"properties": {}})
+    defaults = {"order_by": "lowest_balance", "status": "any"}
+    return {argument: defaults.get(argument) for argument in schema["properties"]} | arguments
+
+
 def call(name: str, **arguments: Any) -> dict[str, Any]:
     """Build a tool call."""
-    return {"type": "tool_use", "id": f"toolu_{name}", "name": name, "input": arguments}
+    return {"type": "tool_use", "id": f"toolu_{name}", "name": name, "input": complete(name, arguments)}
 
 
 class ScriptedClient:

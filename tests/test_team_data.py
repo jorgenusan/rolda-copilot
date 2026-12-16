@@ -7,10 +7,11 @@ from itertools import pairwise
 from typing import Any
 
 import pytest
+from conftest import complete
 
 from copilot.team_data import AbsenceKind, AbsenceStatus
-from copilot.tools import MAX_ROWS, Tools, duration
-from fictional_company.answers import Answers, DayHours
+from copilot.tools import DEFINITIONS, MAX_ROWS, Tools, duration
+from fictional_company.answers import Answers, DayHours, Presence
 from fictional_company.generator import INJECTED_REASON
 from fictional_company.models import Company
 from fictional_company.team_data import FictionalTeamData
@@ -18,7 +19,7 @@ from fictional_company.team_data import FictionalTeamData
 
 def run(company: Company, name: str, **arguments: Any) -> dict[str, Any]:
     """Run a tool and read its JSON."""
-    return json.loads(Tools(FictionalTeamData(company)).run(name, arguments))
+    return json.loads(Tools(FictionalTeamData(company)).run(name, complete(name, arguments)))
 
 
 def workplace_names(company: Company) -> dict[str, str]:
@@ -40,7 +41,7 @@ def figures(entries: list[DayHours]) -> dict[str, str]:
 def test_open_days_are_the_recorded_ones(company: Company, answers: Answers) -> None:
     """All of them, oldest first, with the weekday worked out. Today's running shifts are not open days."""
     workplaces = workplace_names(company)
-    result = run(company, "find_open_days")
+    result = run(company, "find_incomplete_days")["open_days"]
     assert result["total"] == len(answers.open_days)
     assert sorted((row["day"], row["person"], row["workplace"]) for row in result["rows"]) == sorted(
         (written(a.day), a.person_id, workplaces[a.workplace_id]) for a in answers.open_days
@@ -49,18 +50,26 @@ def test_open_days_are_the_recorded_ones(company: Company, answers: Answers) -> 
     assert days == sorted(days)
 
 
+def test_days_without_a_clock_in_are_the_recorded_ones(company: Company, answers: Answers) -> None:
+    """Apart from the open days, and oldest first."""
+    result = run(company, "find_incomplete_days")["days_without_clock_in"]
+    assert [(row["day"], row["person"]) for row in result["rows"]] == [
+        (written(a.day), a.person_id) for a in answers.missing_days
+    ]
+
+
 def test_open_days_can_be_filtered(company: Company, answers: Answers) -> None:
     """By person, by workplace and by period, together."""
     wanted = answers.open_days[-1]
     names = workplace_names(company)
     filters = {"person": wanted.person_id, "workplace": names[wanted.workplace_id], "period": wanted.day.isoformat()}
     other = next(name for workplace_id, name in names.items() if workplace_id != wanted.workplace_id)
-    assert run(company, "find_open_days", **filters)["total"] == 1
-    assert run(company, "find_open_days", **filters | {"period": "yesterday"})["total"] == 0
-    assert run(company, "find_open_days", **filters | {"workplace": other})["total"] == 0
+    assert run(company, "find_incomplete_days", **filters)["open_days"]["total"] == 1
+    assert run(company, "find_incomplete_days", **filters | {"period": "yesterday"})["open_days"]["total"] == 0
+    assert run(company, "find_incomplete_days", **filters | {"workplace": other})["open_days"]["total"] == 0
 
 
-@pytest.mark.parametrize("tool", ["find_open_days", "get_hours_summary"])
+@pytest.mark.parametrize("tool", ["find_incomplete_days", "get_hours_summary"])
 @pytest.mark.parametrize("period", ["today", "next_week", "2020-01-01/2020-12-31"])
 def test_a_period_without_records_is_not_an_empty_result(company: Company, tool: str, period: str) -> None:
     """ "Nobody left a day open in 2020" would be false: nobody knows."""
@@ -105,14 +114,12 @@ def test_hours_are_the_recorded_ones(
 
 
 def test_the_anomalies_in_the_hours_are_the_recorded_ones(company: Company, answers: Answers) -> None:
-    """Long days, days without a clock-in and negative balances, lowest first."""
+    """Long days, longest first, and negative balances, lowest first."""
     result = run(company, "get_hours_summary")
+    longest_first = sorted(answers.long_days, key=lambda a: a.worked_seconds, reverse=True)
     assert [(row["person"], row["day"], row["worked"]) for row in result["unusually_long_days"]["rows"]] == [
-        (a.person_id, written(a.day), duration(a.worked_seconds)) for a in answers.long_days
+        (a.person_id, written(a.day), duration(a.worked_seconds)) for a in longest_first
     ]
-    assert {(row["person"], row["day"]) for row in result["days_without_clock_in"]["rows"]} == {
-        (a.person_id, written(a.day)) for a in answers.missing_days
-    }
     negative = len(answers.negative_balances)
     assert result["people_with_negative_balance"] == negative
     assert [row["person"] for row in result["people"]["rows"][:negative]] == [
@@ -135,11 +142,13 @@ def test_the_overview_is_the_recorded_one(company: Company, answers: Answers) ->
     """Everyone expected today is in the right group, and those on leave are away."""
     result = run(company, "get_team_overview")
     assert result["now"] == "Wednesday 2026-12-16 10:40"
-    for presence in ("working", "on_break", "late", "expected_later"):
-        expected = {a.person_id for a in answers.present if a.presence == presence}
-        assert result[presence]["total"] == len(expected)
-        assert {row["person"] for row in result[presence]["rows"]} == expected
-    assert set(result["away"]["rows"]) == {
+    groups = {"working": "working", "on_break": "on_break", "late": "late_and_not_clocked_in"}
+    for presence in Presence:
+        group = result[groups.get(presence, presence)]
+        expected = {a.person_id for a in answers.present if a.presence is presence}
+        assert group["total"] == len(expected)
+        assert {row["person"] for row in group["rows"]} == expected
+    assert set(result["away_on_leave"]["rows"]) == {
         absence.person_id
         for absence in company.absences
         if absence.status is AbsenceStatus.APPROVED and absence.first_day <= company.reference_date <= absence.last_day
@@ -148,9 +157,10 @@ def test_the_overview_is_the_recorded_one(company: Company, answers: Answers) ->
 
 def test_the_overview_uses_the_time_of_each_workplace(company: Company) -> None:
     """At 10:40 in Madrid it is 9:40 in Las Palmas, so whoever starts there at 9:00 is already in."""
-    late = run(company, "get_team_overview", workplace="Las Palmas")
-    assert all(row["at"] <= "09:40" for row in late["working"]["rows"] + late["late"]["rows"])
-    assert all(row["at"] > "09:40" for row in late["expected_later"]["rows"])
+    overview = run(company, "get_team_overview", workplace="Las Palmas")
+    assert "09:00" in [row["should_have_started_at"] for row in overview["late_and_not_clocked_in"]["rows"]]
+    assert all(row["started_at"] <= "09:40" for row in overview["working"]["rows"])
+    assert all(row["expected_at"] > "09:40" for row in overview["expected_later"]["rows"])
 
 
 def test_absences_are_those_with_a_day_in_the_period(company: Company) -> None:
@@ -191,3 +201,9 @@ def test_results_stay_small(company: Company) -> None:
 def test_durations_are_rounded_to_the_minute(seconds: int, text: str) -> None:
     """Hours and minutes, with the sign in front."""
     assert duration(seconds) == text
+
+
+def test_every_argument_is_required() -> None:
+    """With optional ones, strict mode kept the model from adding a person after the period."""
+    for tool in DEFINITIONS:
+        assert tool["input_schema"]["required"] == list(tool["input_schema"]["properties"])

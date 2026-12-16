@@ -8,18 +8,35 @@ from typing import Any
 from anthropic.types import ToolParam
 
 from copilot.periods import NAMED_PERIODS, InvalidPeriodError, Period, resolve
-from copilot.team_data import AbsenceKind, AbsenceStatus, Hours, Presence, TeamData, UnknownValueError, WorkedDay
+from copilot.team_data import (
+    AbsenceKind,
+    AbsenceStatus,
+    Hours,
+    PersonDay,
+    Presence,
+    TeamData,
+    UnknownValueError,
+    WorkedDay,
+)
 
 MAX_ROWS = 20
 
-PERSON = {"type": "string", "description": "A person's code, such as E1. Leave it out for everyone."}
-WORKPLACE = {"type": "string", "description": "A workplace's name. Leave it out for all of them."}
+PERSON = {"type": ["string", "null"], "description": "A person's code, or null for everyone."}
+WORKPLACE = {"type": ["string", "null"], "description": "A workplace's name, or null for all of them."}
 PERIOD_FORMAT = (
     f"One of {', '.join(NAMED_PERIODS)}; or a day as YYYY-MM-DD; or a range as YYYY-MM-DD/YYYY-MM-DD. "
     "Weeks run from Monday to Sunday. Use a name whenever one fits."
 )
-PAST_PERIOD = {"type": "string", "description": f"{PERIOD_FORMAT} Leave it out for the whole history."}
-ANY_PERIOD = {"type": "string", "description": f"{PERIOD_FORMAT} Leave it out for every date, past and future."}
+PAST_PERIOD = {
+    "type": ["string", "null"],
+    "description": f"{PERIOD_FORMAT} Null, when the question gives no dates, for the whole history.",
+}
+ANY_PERIOD = {
+    "type": ["string", "null"],
+    "description": f"{PERIOD_FORMAT} Null, when the question gives no dates, for every date.",
+}
+
+ANY_STATUS = "any"
 
 ORDERS: dict[str, Callable[[Hours], int]] = {
     "lowest_balance": lambda hours: hours.worked_seconds - hours.expected_seconds,
@@ -30,7 +47,11 @@ ORDERS: dict[str, Callable[[Hours], int]] = {
 
 
 def _definition(name: str, description: str, properties: dict[str, Any]) -> ToolParam:
-    """Describe a tool whose arguments are all optional."""
+    """Describe a tool. Every argument is required, even if it is null.
+
+    Strict mode writes the arguments in order. When they were optional, a model that started with the period could no
+    longer add the person, and repeated the same call without it.
+    """
     return {
         "name": name,
         "description": description,
@@ -38,7 +59,7 @@ def _definition(name: str, description: str, properties: dict[str, Any]) -> Tool
         "input_schema": {
             "type": "object",
             "properties": properties,
-            "required": [],
+            "required": list(properties),
             "additionalProperties": False,
         },
     }
@@ -47,20 +68,21 @@ def _definition(name: str, description: str, properties: dict[str, Any]) -> Tool
 DEFINITIONS: Sequence[ToolParam] = (
     _definition(
         "get_team_overview",
-        "Where everyone is right now: who is working, who is on a break, who is late, who is expected later today and "
-        "who is away on approved leave. `at` is the local time they started, or the time they are expected.",
+        "Where everyone is right now: who is working, who is on a break, who is late and has still not clocked in, who "
+        "is expected later today and who is away on approved leave. Times are local to the workplace.",
         {"workplace": WORKPLACE},
     ),
     _definition(
-        "find_open_days",
-        "Past days that someone started and never closed, because the clock-out is missing. Oldest first. "
-        "Use it for questions about open, unclosed or unfinished days. Today is never included.",
+        "find_incomplete_days",
+        "Past working days that need a correction, oldest first. `open_days` were started and never closed: the "
+        "clock-out is missing. `days_without_clock_in` have no clock-in at all: the person forgot, or did not come. "
+        "Today is never included.",
         {"person": PERSON, "workplace": WORKPLACE, "period": PAST_PERIOD},
     ),
     _definition(
         "get_hours_summary",
         "Expected hours, worked hours and balance (worked minus expected) of a period: in total, by workplace and by "
-        "person. It also lists the unusually long days and the working days on which someone did not clock in at all. "
+        "person. It also lists the unusually long days, longest first. "
         "It counts up to yesterday, because today is not over. An open day counts as no worked time.",
         {
             "person": PERSON,
@@ -69,7 +91,7 @@ DEFINITIONS: Sequence[ToolParam] = (
             "order_by": {
                 "type": "string",
                 "enum": list(ORDERS),
-                "description": "How to order the people. Leave it out for lowest_balance.",
+                "description": "How to order the people. Only the first ones are shown.",
             },
         },
     ),
@@ -83,8 +105,8 @@ DEFINITIONS: Sequence[ToolParam] = (
             "period": ANY_PERIOD,
             "status": {
                 "type": "string",
-                "enum": [status.value for status in AbsenceStatus],
-                "description": "Leave it out for all of them.",
+                "enum": [*(status.value for status in AbsenceStatus), ANY_STATUS],
+                "description": f"{ANY_STATUS} for all of them.",
             },
         },
     ),
@@ -103,7 +125,7 @@ class Tools:
         self._data = data
         self._handlers: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
             "get_team_overview": self._get_team_overview,
-            "find_open_days": self._find_open_days,
+            "find_incomplete_days": self._find_incomplete_days,
             "get_hours_summary": self._get_hours_summary,
             "list_absences": self._list_absences,
         }
@@ -123,6 +145,7 @@ class Tools:
         """
         if name not in self._handlers:
             raise ToolError(f"There is no tool called {name!r}. The tools are: {', '.join(self._handlers)}.")
+        _check_arguments(name, arguments)
         try:
             result = self._handlers[name](arguments)
         except (InvalidPeriodError, UnknownValueError) as error:
@@ -131,57 +154,57 @@ class Tools:
 
     def _get_team_overview(self, arguments: dict[str, Any]) -> dict[str, Any]:
         """Tell where everyone is right now."""
-        overview = self._data.team_overview(workplace=arguments.get("workplace"))
+        overview = self._data.team_overview(workplace=arguments["workplace"])
         return {
             "now": f"{_day(overview.now.date())} {overview.now:%H:%M}",
-            "working": _presences(overview.working),
-            "on_break": _presences(overview.on_break),
-            "late": _presences(overview.late),
-            "expected_later": _presences(overview.expected_later),
-            "away": _rows(overview.away),
+            "working": _presences(overview.working, "started_at"),
+            "on_break": _presences(overview.on_break, "on_break_since"),
+            "late_and_not_clocked_in": _presences(overview.late, "should_have_started_at"),
+            "expected_later": _presences(overview.expected_later, "expected_at"),
+            "away_on_leave": _rows(overview.away),
         }
 
-    def _find_open_days(self, arguments: dict[str, Any]) -> dict[str, Any]:
-        """List the open days."""
+    def _find_incomplete_days(self, arguments: dict[str, Any]) -> dict[str, Any]:
+        """List the open days and the days without a clock-in."""
         period = self._past(arguments)
         if period is None:
             return self._nothing_recorded()
-        days = self._data.find_open_days(
-            person=arguments.get("person"), workplace=arguments.get("workplace"), period=period
+        days = self._data.find_incomplete_days(
+            person=arguments["person"], workplace=arguments["workplace"], period=period
         )
-        return _dates(period) | _rows(
-            {"person": day.person, "workplace": day.workplace, "day": _day(day.day)} for day in days
-        )
+        return _dates(period) | {
+            "open_days": _person_days(days.open_days),
+            "days_without_clock_in": _person_days(days.days_without_clock_in),
+        }
 
     def _get_hours_summary(self, arguments: dict[str, Any]) -> dict[str, Any]:
         """Add up the hours of a period."""
         period = self._past(arguments)
         if period is None:
             return self._nothing_recorded()
-        summary = self._data.hours_summary(
-            person=arguments.get("person"), workplace=arguments.get("workplace"), period=period
-        )
+        summary = self._data.hours_summary(person=arguments["person"], workplace=arguments["workplace"], period=period)
         total = Hours(
             name="total",
             expected_seconds=sum(hours.expected_seconds for hours in summary.people),
             worked_seconds=sum(hours.worked_seconds for hours in summary.people),
         )
-        people = sorted(summary.people, key=ORDERS[arguments.get("order_by", "lowest_balance")])
+        people = sorted(summary.people, key=ORDERS[arguments["order_by"]])
         return _dates(period) | {
             "total": _hours(total),
             "workplaces": [{"workplace": hours.name} | _hours(hours) for hours in summary.workplaces],
             "people_with_negative_balance": sum(hours.worked_seconds < hours.expected_seconds for hours in people),
             "people": _rows({"person": hours.name} | _hours(hours) for hours in people),
-            "unusually_long_days": _worked_days(summary.long_days),
-            "days_without_clock_in": _worked_days(summary.days_without_clock_in),
+            "unusually_long_days": _worked_days(
+                sorted(summary.long_days, key=lambda day: day.worked_seconds, reverse=True)
+            ),
         }
 
     def _list_absences(self, arguments: dict[str, Any]) -> dict[str, Any]:
         """List the absences. The reason for a sick leave is health data, so it is never sent."""
-        period = resolve(arguments["period"], self._data.today) if "period" in arguments else None
-        status = AbsenceStatus(arguments["status"]) if "status" in arguments else None
+        period = None if arguments["period"] is None else resolve(arguments["period"], self._data.today)
+        status = None if arguments["status"] == ANY_STATUS else AbsenceStatus(arguments["status"])
         absences = self._data.list_absences(
-            person=arguments.get("person"), workplace=arguments.get("workplace"), period=period, status=status
+            person=arguments["person"], workplace=arguments["workplace"], period=period, status=status
         )
         return ({} if period is None else _dates(period)) | _rows(
             {
@@ -200,7 +223,7 @@ class Tools:
     def _past(self, arguments: dict[str, Any]) -> Period | None:
         """Return the part of the period that has records, or None if it has none."""
         history = self._data.history
-        if "period" not in arguments:
+        if arguments["period"] is None:
             return history
         period = resolve(arguments["period"], self._data.today)
         first_day, last_day = max(period.first_day, history.first_day), min(period.last_day, history.last_day)
@@ -215,15 +238,30 @@ class Tools:
         }
 
 
+def _check_arguments(name: str, arguments: dict[str, Any]) -> None:
+    """Reject a call that does not follow the tool's definition, which strict mode makes rare but not impossible."""
+    properties = next(tool["input_schema"]["properties"] for tool in DEFINITIONS if tool["name"] == name)
+    if arguments.keys() != properties.keys():
+        raise ToolError(f"{name} takes exactly these arguments: {', '.join(properties)}.")
+    for argument, definition in properties.items():
+        if "enum" in definition and arguments[argument] not in definition["enum"]:
+            raise ToolError(f"{argument} must be one of: {', '.join(definition['enum'])}.")
+
+
 def _rows(rows: Iterable[Any]) -> dict[str, Any]:
     """Return the total and the first rows."""
     rows = list(rows)
     return {"total": len(rows), "shown": min(len(rows), MAX_ROWS), "rows": rows[:MAX_ROWS]}
 
 
-def _presences(presences: Sequence[Presence]) -> dict[str, Any]:
-    """Write people with the time that matters for each."""
-    return _rows({"person": p.person, "workplace": p.workplace, "at": f"{p.at:%H:%M}"} for p in presences)
+def _presences(presences: Sequence[Presence], meaning: str) -> dict[str, Any]:
+    """Write people with a time, named after what it means: a plain "at" made the model say that a late person came."""
+    return _rows({"person": p.person, "workplace": p.workplace, meaning: f"{p.at:%H:%M}"} for p in presences)
+
+
+def _person_days(days: Sequence[PersonDay]) -> dict[str, Any]:
+    """Write days with whose they are."""
+    return _rows({"person": day.person, "workplace": day.workplace, "day": _day(day.day)} for day in days)
 
 
 def _worked_days(days: Sequence[WorkedDay]) -> dict[str, Any]:
