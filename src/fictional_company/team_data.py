@@ -1,7 +1,8 @@
-"""Lets the agent read the fictional company. It never sees the correct answers."""
+"""Lets the agent read the fictional company and act on it. It never sees the correct answers."""
 
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
@@ -26,7 +27,7 @@ from fictional_company.workdays import WorkingDay, expected_seconds, working_day
 
 
 class FictionalTeamData:
-    """The fictional company as a source of data for the agent."""
+    """The fictional company as a source of data for the agent. What is done to it lasts as long as this object."""
 
     def __init__(self, company: Company) -> None:
         """Wrap a company."""
@@ -37,6 +38,7 @@ class FictionalTeamData:
         self._notes: dict[tuple[str, date], list[str]] = defaultdict(list)
         for note in company.notes:
             self._notes[note.person_id, note.day].append(note.text)
+        self._messages: dict[str, list[str]] = defaultdict(list)
 
     @property
     def today(self) -> date:
@@ -180,6 +182,22 @@ class FictionalTeamData:
             and (period is None or (absence.first_day <= period.last_day and absence.last_day >= period.first_day))
             and status in (None, absence.status)
         ]
+
+    def send_message(self, *, person: str, text: str) -> None:
+        """Keep a message as sent. Nobody receives it."""
+        self._check(person, None)
+        self._messages[person].append(text)
+
+    def messages_sent(self, *, person: str) -> Sequence[str]:
+        """List the messages sent to an employee, oldest first."""
+        return tuple(self._messages.get(person, ()))
+
+    def decide_absence(self, *, request: str, status: AbsenceStatus) -> None:
+        """Approve or reject an absence request."""
+        absences = tuple(
+            replace(absence, status=status) if absence.id == request else absence for absence in self._company.absences
+        )
+        self._company = replace(self._company, absences=absences)
 
     def _working_days(self, person: str | None, workplace: str | None, period: Period) -> list[WorkingDay]:
         """List the days people were expected to work."""

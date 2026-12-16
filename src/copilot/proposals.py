@@ -86,6 +86,7 @@ class Proposals:
         """Start without any."""
         self._data = data
         self._proposals: list[Proposal] = []
+        self._made = 0
 
     def add(self, arguments: dict[str, Any], seen: str) -> Proposal:
         """Check a proposal against the data and keep it.
@@ -109,7 +110,7 @@ class Proposals:
             raise ToolError(f"Write only times you have read. These are not in the data: {', '.join(sorted(unknown))}.")
 
         proposal = Proposal(
-            id=f"P{len(self._proposals) + 1}",
+            id=f"P{self._made + 1}",
             action=action,
             person=arguments["person"],
             # The request has its own dates, and the model sometimes repeats the day that made it look for it.
@@ -123,7 +124,12 @@ class Proposals:
             if (other.person, other.day, other.request) == (proposal.person, proposal.day, proposal.request):
                 raise ToolError(f"{other.id} already proposes something for this: {other.action}.")
         self._proposals.append(proposal)
+        self._made += 1
         return proposal
+
+    def forget(self, proposal_id: str) -> None:
+        """Let something be proposed again, because it was turned down or could not be done."""
+        self._proposals = [proposal for proposal in self._proposals if proposal.id != proposal_id]
 
     def check(self, proposal: Proposal) -> None:
         """Make sure that the data supports a proposal.

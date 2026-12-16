@@ -104,7 +104,12 @@ def run(
 def ask_agent(agent: Agent, case: Case) -> Answer:
     """Hold the conversation of a case. The answer is the last one, with the cost of them all."""
     conversation = agent.start()
-    answers = [conversation.ask(question) for question in case.questions]
+    answers = []
+    for question in case.questions:
+        if case.approves is not None:
+            for proposal in conversation.pending:
+                conversation.decide(proposal.id, approved=case.approves, by=case.manager)
+        answers.append(conversation.ask(question))
     return replace(answers[-1], cost_usd=sum((answer.cost_usd for answer in answers), Decimal(0)))
 
 

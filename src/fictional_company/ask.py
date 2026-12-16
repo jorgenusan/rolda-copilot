@@ -6,7 +6,7 @@ from datetime import date
 
 from anthropic import Anthropic
 
-from copilot.agent import Agent, Answer
+from copilot.agent import Agent, Answer, Conversation
 from copilot.pricing import PRICES
 from fictional_company.generator import generate
 from fictional_company.permissions import MANAGERS, OWNER, limit_company
@@ -31,16 +31,27 @@ def main() -> None:
 
     if arguments.question:
         _show(conversation.ask(arguments.question), arguments.model, data)
+        _decide(conversation, arguments.manager)
         return
     print(f"You manage {', '.join(data.workplaces)}. An empty line ends the conversation.")
     while question := _read():
         _show(conversation.ask(question), arguments.model, data)
+        _decide(conversation, arguments.manager)
 
 
-def _read() -> str:
-    """Read the next question. The end of the input counts as an empty line."""
+def _decide(conversation: Conversation, manager: str) -> None:
+    """Ask about each proposal. Only a clear yes approves it, and an empty answer leaves it for later."""
+    for proposal in conversation.pending:
+        reply = _read(f"\nApprove {proposal.id}, {proposal.action}? [y/n/later] ").lower()
+        if reply in ("y", "n"):
+            decision = conversation.decide(proposal.id, approved=reply == "y", by=manager)
+            print(f"  {decision.result}: {decision.detail}")
+
+
+def _read(prompt: str = "\n> ") -> str:
+    """Read a line. The end of the input counts as an empty one."""
     try:
-        return input("\n> ").strip()
+        return input(prompt).strip()
     except EOFError:
         return ""
 

@@ -12,10 +12,10 @@ from typing import Any, get_args
 
 from anthropic import Anthropic
 
-from copilot.agent import Agent, Effort
+from copilot.agent import Agent, Answer, Effort
 from copilot.pricing import PRICES
 from evaluation import closes
-from evaluation.cases import build_cases
+from evaluation.cases import Case, build_cases
 from evaluation.runner import LABELS, TARGETS, as_json, ask_agent, estimated_cost, run, summarize
 from fictional_company.generator import generate
 from fictional_company.permissions import MANAGERS, limit_company
@@ -71,18 +71,16 @@ def _ask_questions(arguments: argparse.Namespace) -> None:
     )
 
     client = Anthropic()
-    agents = {
-        manager: Agent(
-            client,
-            arguments.model,
-            FictionalTeamData(limit_company(company, workplace_ids)),
-            effort=arguments.effort,
-        )
-        for manager, workplace_ids in MANAGERS.items()
-    }
+    visible = {manager: limit_company(company, workplace_ids) for manager, workplace_ids in MANAGERS.items()}
+
+    def ask(case: Case) -> Answer:
+        """Ask about a company of its own, because approving something changes it."""
+        data = FictionalTeamData(visible[case.manager])
+        return ask_agent(Agent(client, arguments.model, data, effort=arguments.effort), case)
+
     results = run(
         cases,
-        lambda case: ask_agent(agents[case.manager], case),
+        ask,
         FictionalTeamData(company),
         repeat=arguments.repeat,
         max_cost=arguments.max_cost,

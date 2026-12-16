@@ -1,4 +1,4 @@
-"""What the agent needs from a source of data. Each source implements `TeamData`.
+"""What the agent needs from a source of data. Each source implements `Team`: what can be read and what can be done.
 
 In every result, `person` is a code, never a name, and times are the local ones at the workplace.
 """
@@ -196,4 +196,20 @@ class TeamData(Protocol):
         self, *, person: str | None, workplace: str | None, period: Period | None, status: AbsenceStatus | None
     ) -> Sequence[Absence]:
         """List the absences with at least one day in the period, by first day."""
+        ...
+
+
+class Team(TeamData, Protocol):
+    """The data plus the only two things that can be done to it, each after a person approves it."""
+
+    def send_message(self, *, person: str, text: str) -> None:
+        """Send a message to an employee."""
+        ...
+
+    def messages_sent(self, *, person: str) -> Sequence[str]:
+        """List the messages sent to an employee, oldest first."""
+        ...
+
+    def decide_absence(self, *, request: str, status: AbsenceStatus) -> None:
+        """Approve or reject an absence request."""
         ...
