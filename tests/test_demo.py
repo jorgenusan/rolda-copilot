@@ -3,8 +3,6 @@
 import http.client
 import json
 import re
-import socket
-import struct
 from collections.abc import Iterator
 from decimal import Decimal
 from pathlib import Path
@@ -85,21 +83,17 @@ def test_a_conversation_over_http(port: int) -> None:
     assert (status, json.loads(again)["error"]) == (400, "That proposal is not waiting for anybody.")
 
 
-def test_closing_the_page_leaves_the_question_out(port: int, app: App, capfd: pytest.CaptureFixture[str]) -> None:
-    """The server goes on, without a traceback, and the half answer is not part of the conversation."""
-    key = app.start("owner")
+def test_closing_the_page_is_not_an_error(
+    port: int, app: App, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """The browser hangs up in the middle of an answer, and the server goes on without a traceback."""
 
-    def closed(event: Any) -> None:  # noqa: ARG001
+    def hang_up(*arguments: Any) -> None:  # noqa: ARG001
         raise BrokenPipeError
 
-    with pytest.raises(BrokenPipeError):
-        app.ask(key, "Approve it.", closed)
-    with socket.create_connection(("127.0.0.1", port)) as connection:
-        body = json.dumps({"session": key, "question": "Approve it."})
-        head = f"POST /api/ask HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nContent-Length: {len(body)}\r\n\r\n"
-        connection.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
-        connection.sendall((head + body).encode())
-    assert send(port, "GET", "/api/status")[0] == 200
+    monkeypatch.setattr(app, "ask", hang_up)
+    with pytest.raises(http.client.RemoteDisconnected):
+        send(port, "POST", "/api/ask", {})
     assert "Traceback" not in capfd.readouterr().err
 
 

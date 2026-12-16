@@ -37,6 +37,17 @@ class Action(StrEnum):
 ABSENCE_ACTIONS = (Action.APPROVE_ABSENCE, Action.REJECT_ABSENCE)
 MESSAGE_ACTIONS = (Action.ASK_CLOCK_OUT, Action.ASK_MISSING_DAY, Action.ASK_LONG_DAY, Action.TALK_ABOUT_HOURS)
 
+# How to count them without the names of the program, which the model copied into its summary.
+KINDS = {
+    Action.ASK_CLOCK_OUT: "questions about an open day",
+    Action.ASK_MISSING_DAY: "questions about a day without a clock-in",
+    Action.ASK_LONG_DAY: "questions about a long day",
+    Action.TALK_ABOUT_HOURS: "talks about their hours",
+    Action.REVIEW_NOTE: "notes to review",
+    Action.APPROVE_ABSENCE: "requests to approve",
+    Action.REJECT_ABSENCE: "requests to reject",
+}
+
 PROPOSE_ACTION: ToolParam = define(
     "propose_action",
     "Record one thing that should be done, for the person to approve or reject. It does nothing by itself. Use "

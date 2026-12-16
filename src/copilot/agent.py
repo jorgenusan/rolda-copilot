@@ -15,7 +15,7 @@ from copilot.approvals import Decision, Result, decide
 from copilot.definitions import ToolError
 from copilot.names import Names
 from copilot.pricing import PRICES, cost
-from copilot.proposals import PROPOSE_ACTION, Proposal, Proposals
+from copilot.proposals import KINDS, PROPOSE_ACTION, Proposal, Proposals
 from copilot.review import objections
 from copilot.team_data import Team
 from copilot.tools import DEFINITIONS, Tools
@@ -348,7 +348,7 @@ class Conversation:
             self._pending[shown.id] = shown
             answer.proposals.append(shown)
             # It miscounted them in its summary when it had to count.
-            kinds = Counter(str(waiting.action) for waiting in self._pending.values())
+            kinds = Counter(KINDS[waiting.action] for waiting in self._pending.values())
             counts = ", ".join(f"{number} {kind}" for kind, number in kinds.items())
             return (
                 f"{proposal.id} recorded. The person has not approved it yet. "

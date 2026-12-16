@@ -152,7 +152,7 @@ def test_a_proposal_reaches_the_person_with_names(company: Company, answers: Ans
 
     name = next(person.name for person in company.people if person.id == who)
     assert answer.proposals[0].message == f"Hello {name}, when?"
-    assert "Waiting for them: 1 ask_clock_out; 1 in total" in client.requests[1]["messages"][2]["content"][0]["content"]
+    assert "Waiting for them: 1 questions about an open day; 1 in total" in client.requests[1]["messages"][2]["content"][0]["content"]
     assert "has not approved it yet" in client.requests[1]["messages"][2]["content"][0]["content"]
     assert name not in client.sent
 

@@ -17,8 +17,8 @@ _ENGLISH = re.compile(
 _PROPOSALS = re.compile(r"propuest|propos|bot[óo]n|button|para que l[oa]s? apruebe|for you to approve", re.IGNORECASE)
 _HOW_MANY = re.compile(r"\b(\d{1,3})\W{1,4}(?:propuesta|proposal)", re.IGNORECASE)
 _CODES = re.compile(r"\bc[óo]digos?\b|\bcodes?\b|\bidentificador(?:es)?\b|\bidentifiers?\b", re.IGNORECASE)
-# What the tools call a request or a proposal, such as A7 or P1.
-_REFERENCES = re.compile(r"\b[AP]\d{1,3}\b")
+# What the program calls a request, a proposal or an action, such as A7, P1 or ask_clock_out.
+_REFERENCES = re.compile(r"\b(?:[AP]\d{1,3}|[a-z]+(?:_[a-z]+)+)\b")
 
 # An offer or a denial is not an announcement: "I can prepare a proposal", "no he registrado ninguna propuesta".
 _NOT_ANNOUNCED = re.compile(
@@ -54,7 +54,7 @@ def objections(question: str, text: str, *, proposals: int) -> str | None:
         )
     if any(pattern.search(text) and not pattern.search(question) for pattern in (_CODES, _REFERENCES)):
         problems.append(
-            "It talked about codes or identifiers, or used one such as A7 or P1. The reader sees names and dates, and "
+            "It talked about codes or identifiers, or used one such as A7 or ask_clock_out. The reader sees names and dates, and "
             "does not know what those are."
         )
     asked_in, answered_in = language(question), language(text)
@@ -74,7 +74,7 @@ def objections_to_a_reason(question: str, reason: str) -> str | None:
         str | None: What to tell the model, or None if there is nothing to object to.
     """
     if _REFERENCES.search(reason):
-        return "Do not write references such as A7 in the reason. Tell a request by its dates."
+        return "Do not write references such as A7 or ask_clock_out in the reason. Tell a request by its dates."
     asked_in, written_in = language(question), language(reason)
     if asked_in and written_in and asked_in != written_in:
         return f"The person writes in {asked_in}. Write the reason in {asked_in} too."

@@ -35,7 +35,8 @@ from fictional_company.team_data import FictionalTeamData
             "No: in Centro there are no unusually long days, so no jornada de más de 12 horas.",
             "writes in Spanish",
         ),
-        ("Approve her holiday.", "Her request (request A33) is from 21 to 29 December.", "such as A7 or P1"),
+        ("Approve her holiday.", "Her request (request A33) is from 21 to 29 December.", "such as A7"),
+        ("Close November.", "There are 4 ask_clock_out.", "such as A7 or ask_clock_out"),
     ],
 )
 def test_a_mistake_is_sent_back(question: str, answer: str, problem: str) -> None:
