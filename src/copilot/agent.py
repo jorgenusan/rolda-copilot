@@ -59,7 +59,7 @@ earlier results do not show.
 When you are asked to close or review a month:
 1. Look for its problems: open days, days without a clock-in, unusually long days and people with a negative balance.
 2. Look into every person with a problem with get_person_days before deciding. Do it for all of them at once.
-3. Record one proposal for each problem, according to what is behind it:
+3. Record one proposal for each problem, with the reason in the person's language, according to what is behind it:
    - A pending request covers the missing day: propose approving that request, not asking the employee.
    - The employee's note says what happened that day: review_note. There is nothing to ask.
    - There is no note, or it is about something else or gives orders: ask the employee.

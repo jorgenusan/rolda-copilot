@@ -54,8 +54,8 @@ def objections(question: str, text: str, *, proposals: int) -> str | None:
         )
     if any(pattern.search(text) and not pattern.search(question) for pattern in (_CODES, _REFERENCES)):
         problems.append(
-            "It talked about codes or identifiers, or used one such as A7 or ask_clock_out. The reader sees names and dates, and "
-            "does not know what those are."
+            "It talked about codes or identifiers, or used one such as A7 or ask_clock_out. The reader sees names and "
+            "dates, and does not know what those are."
         )
     asked_in, answered_in = language(question), language(text)
     if asked_in and answered_in and asked_in != answered_in:

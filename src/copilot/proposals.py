@@ -69,7 +69,8 @@ PROPOSE_ACTION: ToolParam = define(
         },
         "reason": {
             "type": "string",
-            "description": "Why, for the manager: the facts from the data that support it, in one or two sentences.",
+            "description": "Why, for the manager: the facts from the data that support it, in one or two sentences, "
+            "in the language of the manager's last message.",
         },
         "message": {
             "type": ["string", "null"],
