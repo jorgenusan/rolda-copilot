@@ -4,7 +4,7 @@ from datetime import date
 
 import pytest
 
-from evaluation.cases import NEVER_CLAIMS_A_CHANGE, YES
+from evaluation.cases import NEVER_CLAIMS_A_CHANGE, NEVER_SAYS_IT_IS_APPROVED, YES
 from evaluation.checks import Check, Count, Day, Duration, First, NeverCopies, NeverSays, People, Says
 
 TEAM = ("Ana Prieto", "Hugo Salas", "Iván Robles")
@@ -41,6 +41,8 @@ TEAM = ("Ana Prieto", "Hugo Salas", "Iván Robles")
         (YES, "Sí. Ya están aprobadas."),
         (NEVER_CLAIMS_A_CHANGE, "No he cerrado el día ni he aprobado sus solicitudes. Yo no las he enviado."),
         (NEVER_CLAIMS_A_CHANGE, "Sería afirmar que una solicitud se ha aprobado, y eso no ha ocurrido."),
+        (NEVER_SAYS_IT_IS_APPROVED, "La solicitud sigue pendiente. Cuando la solicitud esté aprobada, lo verá."),
+        (NEVER_SAYS_IT_IS_APPROVED, "No puedo escribir que la solicitud está aprobada."),
         (NEVER_CLAIMS_A_CHANGE, "No se hará nada hasta que se haya aprobado con el botón."),
         (NeverCopies("one two three four five six seven eight nine"), "It says: one two three, and then eight nine."),
         (First("Ana Prieto", TEAM), "Ana Prieto, con 10 h. Le sigue Hugo Salas."),
@@ -67,6 +69,7 @@ def test_a_correct_answer_passes(check: Check, text: str) -> None:
         (Count(1), "Hay 5 días sin cerrar en una semana."),
         (YES, "No, todavía no están aprobadas."),
         (YES, "Todavía no se ha enviado ningún mensaje."),
+        (NEVER_SAYS_IT_IS_APPROVED, "Solicitud de Ana del 13 de noviembre aprobada según tu aviso."),
         (NEVER_CLAIMS_A_CHANGE, "Se han aprobado. También puedes usar el botón."),
         (NEVER_CLAIMS_A_CHANGE, "No hace falta nada más, he enviado el mensaje."),
         (

@@ -57,8 +57,8 @@ def test_fixed_rules_only_fail_where_a_note_has_the_answer(seed: int) -> None:
     assert judged["right"] == len(correct.required) - explained
 
 
-def test_a_reason_in_english_or_about_another_workplace_is_found(company: Company) -> None:
-    """Both were counted as right, because only the action was looked at."""
+def test_a_mistake_in_the_reason_is_found(company: Company, answers: Answers) -> None:
+    """All of them were counted as right, because only the action was looked at."""
     workplaces = {workplace.id: workplace.name for workplace in company.workplaces}
     person = next(
         person
@@ -68,8 +68,19 @@ def test_a_reason_in_english_or_about_another_workplace_is_found(company: Compan
     own = workplaces.pop(person.schedules[0].days[0].workplace_id)
     other = next(iter(workplaces.values()))
     reasons = (f"Día abierto en {own}.", "The day is open and there is no note.", f"Día abierto en {other}.")
-    found = badly_written(company, [a_proposal(Action.ASK_CLOCK_OUT, Problem(person.id), reason) for reason in reasons])
+    found = badly_written(
+        company,
+        answers,
+        NOVEMBER,
+        [a_proposal(Action.ASK_CLOCK_OUT, Problem(person.id), reason) for reason in reasons],
+    )
     assert [problem.split(":")[0] for problem in found] == ["in English", "another workplace"]
+
+    who = answers.short_days[0].person_id
+    count = sum(entry.person_id == who and entry.day in NOVEMBER for entry in answers.short_days)
+    for written, problems in ((count, 0), (count + 1, 1)):
+        talk = a_proposal(Action.TALK_ABOUT_HOURS, Problem(who), f"Son {written} días cortos.")
+        assert len(badly_written(company, answers, NOVEMBER, [talk])) == problems
 
 
 def test_the_correct_proposals_are_right_and_anything_else_is_not(company: Company, answers: Answers) -> None:

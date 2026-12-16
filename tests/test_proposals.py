@@ -113,6 +113,28 @@ def test_a_clock_out_time_is_never_suggested(proposals: Proposals, answers: Answ
         proposals.add(arguments, "18:00 06:15")
 
 
+def test_the_count_of_short_days_is_the_one_in_the_data(proposals: Proposals, answers: Answers) -> None:
+    """The count of a month or of the whole history, and other days are not counted as short."""
+    who = answers.short_days[0].person_id
+    days = [entry.day for entry in answers.short_days if entry.person_id == who]
+    november = sum(day.month == 11 for day in days)
+    arguments = proposing(Action.TALK_ABOUT_HOURS, who)
+    for reason in (f"Tiene {november + 40} días cortos.", f"It comes from {november + 40} closed days."):
+        with pytest.raises(ToolError, match=f"November {november}"):
+            proposals.add(arguments | {"reason": reason}, "")
+    right = f"Tiene {november} días cortos en noviembre, {len(days)} días en total y 99 días sin fichar."
+    assert proposals.add(arguments | {"reason": right}, "").reason == right
+
+
+def test_a_made_up_person_is_not_named(proposals: Proposals, answers: Answers) -> None:
+    """The person the proposal is about can be named, and those read about too."""
+    open_day = with_cause(answers.open_days, Cause.UNEXPLAINED)
+    arguments = proposing(Action.ASK_CLOCK_OUT, open_day.person_id, day=open_day.day.isoformat())
+    with pytest.raises(ToolError, match="not in anything you have read: E77"):
+        proposals.add(arguments | {"reason": "E77 says so."}, "E7")
+    assert proposals.add(arguments | {"reason": f"{open_day.person_id} and E77."}, "E77")
+
+
 def test_the_reason_is_for_the_person_to_read(proposals: Proposals, company: Company, answers: Answers) -> None:
     """In their language, without references, and about the right workplace. The message may be in another language."""
     open_day = with_cause(answers.open_days, Cause.UNEXPLAINED)
@@ -154,7 +176,7 @@ def test_a_proposal_reaches_the_person_with_names(company: Company, answers: Ans
     assert answer.proposals[0].message == f"Hello {name}, when?"
     told = client.requests[1]["messages"][2]["content"][0]["content"]
     assert "has not approved it yet" in told
-    assert "Waiting for them: 1 questions about an open day; 1 in total" in told
+    assert "Waiting for them, 1 in total. questions about an open day: 1." in told
     assert name not in client.sent
 
 

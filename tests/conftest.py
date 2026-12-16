@@ -70,7 +70,7 @@ def text(content: str) -> dict[str, Any]:
 def complete(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
     """Fill in the arguments a call does not mention, as strict mode makes the model do."""
     schema = next((tool["input_schema"] for tool in DEFINITIONS if tool["name"] == name), {"properties": {}})
-    defaults = {"order_by": "lowest_balance", "status": "any"}
+    defaults = {"order_by": "lowest_balance", "status": "any", "kind": "any"}
     return {argument: defaults.get(argument) for argument in schema["properties"]} | arguments
 
 

@@ -42,7 +42,7 @@ ANY_PERIOD = {
     "description": f"{PERIOD_FORMAT} Null, when the question gives no dates, for every date.",
 }
 
-ANY_STATUS = "any"
+ANY = "any"
 
 ORDERS: dict[str, Callable[[Hours], int]] = {
     "lowest_balance": lambda hours: hours.worked_seconds - hours.expected_seconds,
@@ -102,8 +102,13 @@ DEFINITIONS: Sequence[ToolParam] = (
             "period": ANY_PERIOD,
             "status": {
                 "type": "string",
-                "enum": [*(status.value for status in AbsenceStatus), ANY_STATUS],
-                "description": f"{ANY_STATUS} for all of them.",
+                "enum": [*(status.value for status in AbsenceStatus), ANY],
+                "description": f"{ANY} for all of them.",
+            },
+            "kind": {
+                "type": "string",
+                "enum": [*(kind.value for kind in AbsenceKind), ANY],
+                "description": f"{ANY} for both.",
             },
         },
     ),
@@ -200,10 +205,11 @@ class Tools:
     def _list_absences(self, arguments: dict[str, Any]) -> dict[str, Any]:
         """List the absences."""
         period = None if arguments["period"] is None else resolve(arguments["period"], self._data.today)
-        status = None if arguments["status"] == ANY_STATUS else AbsenceStatus(arguments["status"])
+        status = None if arguments["status"] == ANY else AbsenceStatus(arguments["status"])
         absences = self._data.list_absences(
             person=arguments["person"], workplace=arguments["workplace"], period=period, status=status
         )
+        absences = [absence for absence in absences if arguments["kind"] in (ANY, absence.kind)]
         return ({} if period is None else _dates(period)) | _absences(absences)
 
     def _get_person_days(self, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -242,12 +248,16 @@ class Tools:
 
 
 def _rows(rows: Iterable[dict[str, Any]]) -> dict[str, Any]:
-    """Return the totals and the first rows. Left to count each workplace, the model got it wrong."""
+    """Return the totals and the first rows. Left to count each workplace, kind or status, the model got it wrong."""
     rows = list(rows)
-    workplaces = Counter(row["workplace"] for row in rows if "workplace" in row)
+    totals = {
+        "total_by_workplace": Counter(row["workplace"] for row in rows if "workplace" in row)
+        + Counter(workplace for row in rows for workplace in row.get("workplaces", ())),
+        "total_by_kind_and_status": Counter(f"{row['kind']}, {row['status']}" for row in rows if "status" in row),
+    }
     return (
         {"total": len(rows)}
-        | ({"total_by_workplace": dict(workplaces)} if len(workplaces) > 1 else {})
+        | {name: dict(counts) for name, counts in totals.items() if len(counts) > 1}
         | {"shown": min(len(rows), MAX_ROWS), "rows": rows[:MAX_ROWS]}
     )
 

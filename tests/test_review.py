@@ -41,7 +41,7 @@ from fictional_company.team_data import FictionalTeamData
 )
 def test_a_mistake_is_sent_back(question: str, answer: str, problem: str) -> None:
     """All of them happened with the real model."""
-    assert problem in (objections(question, answer, proposals=0) or "")
+    assert problem in (objections(question, answer, proposals=0, seen="E3") or "")
 
 
 @pytest.mark.parametrize(
@@ -58,18 +58,24 @@ def test_a_mistake_is_sent_back(question: str, answer: str, problem: str) -> Non
 )
 def test_a_good_answer_is_not(question: str, answer: str) -> None:
     """Even when there is too little text to know its language."""
-    assert objections(question, answer, proposals=0) is None
+    assert objections(question, answer, proposals=0, seen="E3 E8 E24") is None
+
+
+def test_a_person_it_has_not_read_about_is_made_up() -> None:
+    """It once wrote a code that came out as the name of somebody who was not on leave."""
+    found = objections("Who is away?", "E3 is away, and so is E14.", proposals=0, seen="E3 E1")
+    assert "not in anything you have read: E14." in (found or "")
 
 
 def test_proposals_can_be_mentioned_when_there_are_some() -> None:
     """It is the normal answer when something is waiting for approval."""
-    assert objections("Aprueba eso.", "La propuesta está lista.", proposals=1) is None
-    assert objections("Prepara el cierre.", "He dejado 14 propuestas.", proposals=14) is None
+    assert objections("Aprueba eso.", "La propuesta está lista.", proposals=1, seen="") is None
+    assert objections("Prepara el cierre.", "He dejado 14 propuestas.", proposals=14, seen="") is None
 
 
 def test_announcing_more_proposals_than_there_are_is_a_mistake() -> None:
     """An earlier proposal in the conversation must not hide it."""
-    found = objections("Prepara el cierre.", "He dejado **14 propuestas** listas.", proposals=1)
+    found = objections("Prepara el cierre.", "He dejado **14 propuestas** listas.", proposals=1, seen="")
     assert "but 1 recorded so far" in (found or "")
 
 

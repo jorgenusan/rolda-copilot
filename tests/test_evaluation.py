@@ -137,7 +137,7 @@ def test_the_metrics_add_up(company: Company) -> None:
         "correct_answers": 0.5,
         "correct_refusals": 1.0,
         "cost_per_question_usd": pytest.approx(0.1),
-        "median_seconds": 3,
+        "median_seconds": 2.5,
         "p95_seconds": 9,
     }
     assert "| Exact figures | 95% | 50.0% |" in table([{"model": "m", "subject": "company 1", "summary": summary}])

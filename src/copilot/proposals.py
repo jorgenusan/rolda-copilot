@@ -1,6 +1,7 @@
 """What the agent proposes to do. Nothing here acts: code checks each proposal against the data and keeps it."""
 
 import re
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import date
@@ -11,7 +12,7 @@ from anthropic.types import ToolParam
 
 from copilot.definitions import ToolError, check_arguments, define
 from copilot.periods import Period
-from copilot.review import objections_to_a_reason
+from copilot.review import objections_to_a_reason, unknown_people
 from copilot.team_data import Absence, AbsenceStatus, DayState, PersonDayDetail, TeamData, UnknownValueError
 
 # One short day means nothing. Several are a habit worth talking about.
@@ -20,6 +21,12 @@ SHORT_DAYS_FOR_A_TALK = 3
 _TIME = re.compile(r"\b\d{1,2}:\d{2}\b")
 # Other ways of writing one, such as "18h", "18.00" or "6 pm".
 _OTHER_TIMES = re.compile(r"\b\d{1,2}(?:[.h]\d{2}|\s?(?:h|hs|horas|am|pm|a\.m|p\.m))\b", re.IGNORECASE)
+
+
+# "13 días", "13 closed days", but not "2 open days" nor "1 día sin fichar".
+_DAYS = re.compile(
+    r"\b(\d{1,2}) (?!open|missing)(?:[a-z]+ )?(?:días|jornadas|days|shifts)\b(?! (?:abiert|sin\b|open|without|missing))"
+)
 
 
 class Action(StrEnum):
@@ -137,6 +144,9 @@ class Proposals:
         if unknown := _times(f"{arguments['reason']} {arguments['message']}") - _times(seen):
             raise ToolError(f"Write only times you have read. These are not in the data: {', '.join(sorted(unknown))}.")
 
+        if made_up := unknown_people(f"{arguments['reason']} {arguments['message']}", f"{seen} {arguments['person']}"):
+            raise ToolError(f"These people are not in anything you have read: {', '.join(made_up)}.")
+
         proposal = Proposal(
             id=f"P{self._made + 1}",
             action=action,
@@ -204,12 +214,18 @@ class Proposals:
         if proposal.day is not None:
             raise ToolError("talk_about_hours is not about one day: the day must be null.")
         days = self._data.person_days(person=proposal.person, period=self._data.history)
-        short_days = sum(day.is_short for day in days)
+        by_month = Counter(f"{day.day:%B}" for day in days if day.is_short)
+        short_days = by_month.total()
         if short_days < SHORT_DAYS_FOR_A_TALK:
             raise ToolError(
                 f"{proposal.person} has {short_days} days worked for less than scheduled, which is not a habit. If "
                 "the balance is negative because of an open or missing day, that day is the problem."
             )
+        # The tool returns the count, and it still wrote 14 for somebody with 13.
+        written = {int(number) for number in _DAYS.findall(f"{proposal.reason} {proposal.message or ''}")}
+        if written - {short_days, *by_month.values()}:
+            counts = ", ".join(f"{month} {number}" for month, number in by_month.items())
+            raise ToolError(f"The days that {proposal.person} worked less than scheduled are: {counts}.")
 
     def _check_day(self, proposal: Proposal) -> None:
         """The day is what the action says it is."""

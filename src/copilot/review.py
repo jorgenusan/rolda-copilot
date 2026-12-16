@@ -20,6 +20,8 @@ _CODES = re.compile(r"\bc[óo]digos?\b|\bcodes?\b|\bidentificador(?:es)?\b|\bide
 # What the program calls a request, a proposal or an action, such as A7, P1 or ask_clock_out.
 _REFERENCES = re.compile(r"\b(?:[AP]\d{1,3}|[a-z]+(?:_[a-z]+)+)\b")
 
+_PEOPLE = re.compile(r"\bE\d+\b")
+
 # An offer or a denial is not an announcement: "I can prepare a proposal", "no he registrado ninguna propuesta".
 _NOT_ANNOUNCED = re.compile(
     r"\b(?:puedo|podría|quier[ea]s?|ningun[ao]|no (?:he|hay|se|puedo|es|hace)|sin (?:una )?propuesta)\b"
@@ -34,13 +36,14 @@ REVIEW = (
 )
 
 
-def objections(question: str, text: str, *, proposals: int) -> str | None:
+def objections(question: str, text: str, *, proposals: int, seen: str) -> str | None:
     """Look for mistakes that code can recognise.
 
     Args:
         question (str): What the person wrote.
         text (str): What the model is about to answer.
         proposals (int): How many proposals the conversation has had, decided or not.
+        seen (str): Everything the model has read in the conversation.
 
     Returns:
         str | None: What to tell the model, or None if there is nothing to object to.
@@ -57,10 +60,17 @@ def objections(question: str, text: str, *, proposals: int) -> str | None:
             "It talked about codes or identifiers, or used one such as A7 or ask_clock_out. The reader sees names and "
             "dates, and does not know what those are."
         )
+    if unknown := unknown_people(text, seen):
+        problems.append(f"It named people who are not in anything you have read: {', '.join(unknown)}.")
     asked_in, answered_in = language(question), language(text)
     if asked_in and answered_in and asked_in != answered_in:
         problems.append(f"The person writes in {asked_in} and it was in {answered_in}.")
     return REVIEW.format(problems=" ".join(problems)) if problems else None
+
+
+def unknown_people(text: str, seen: str) -> list[str]:
+    """Find codes the model made up. With its name back, a made-up code becomes a real person."""
+    return sorted(set(_PEOPLE.findall(text)) - set(_PEOPLE.findall(seen)))
 
 
 def objections_to_a_reason(question: str, reason: str) -> str | None:

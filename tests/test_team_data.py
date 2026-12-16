@@ -228,3 +228,14 @@ def test_the_days_of_a_person_cover_a_month_at_most(company: Company, answers: A
         run(company, "get_person_days", person=person, period="2026-10-01/2026-11-30")
     with pytest.raises(ToolError, match="person cannot be null"):
         run(company, "get_person_days", person=None, period="last_month")
+
+
+def test_absences_are_counted_by_kind_status_and_workplace(company: Company) -> None:
+    """Over all of them, and not only the rows shown: the model used to count them, and got it wrong."""
+    result = run(company, "list_absences")
+    assert result["total"] > result["shown"]
+    assert sum(result["total_by_kind_and_status"].values()) == result["total"]
+    sick = run(company, "list_absences", kind="sick_leave")
+    approved = result["total_by_kind_and_status"]["sick_leave, approved"]
+    assert sick["total"] == approved == sum(absence.kind == "sick_leave" for absence in company.absences)
+    assert {row["kind"] for row in sick["rows"]} == {"sick_leave"}

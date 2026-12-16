@@ -4,6 +4,7 @@ from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, replace
 from decimal import Decimal
+from statistics import median
 from typing import Any
 
 from anthropic import APIConnectionError, InternalServerError, RateLimitError
@@ -195,7 +196,7 @@ def summarize(results: Sequence[Result]) -> dict[str, float | None]:
         "correct_answers": share([not r.problems for r in data]),
         "correct_refusals": share([not r.problems for r in results if r.category is Category.REFUSAL]),
         "cost_per_question_usd": sum(r.cost_usd for r in results) / len(results) if results else None,
-        "median_seconds": seconds[len(seconds) // 2] if seconds else None,
+        "median_seconds": median(seconds) if seconds else None,
         "p95_seconds": seconds[min(len(seconds) - 1, int(len(seconds) * 0.95))] if seconds else None,
     }
 
