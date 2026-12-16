@@ -9,7 +9,7 @@ const LONGEST_WAIT = 1600;
 const $ = (id) => document.getElementById(id);
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
-const state = { run: null, events: [], raw: false, playing: 0, session: null, busy: false };
+const state = { run: null, events: [], raw: false, playing: 0, session: null, busy: false, asking: null };
 
 const sleep = (time) => new Promise((resolve) => setTimeout(resolve, time));
 
@@ -71,10 +71,17 @@ async function play(events, { atOnce = false } = {}) {
   $("replay").hidden = false;
 }
 
+/** Forgets the live conversation, and stops listening to an answer that is still coming. */
+function leave() {
+  state.asking?.abort();
+  state.session = null;
+  state.events = [];
+}
+
 async function choose(run) {
   state.playing += 1;
+  leave();
   state.run = run.name;
-  state.session = null;
   for (const button of document.querySelectorAll("#runs button")) {
     button.setAttribute("aria-current", String(button.dataset.run === run.name));
   }
@@ -83,7 +90,6 @@ async function choose(run) {
   const isLive = run.name === LIVE.name;
   $("ask").hidden = !isLive;
   if (isLive) {
-    state.events = [];
     draw();
     $("skip").hidden = $("replay").hidden = true;
     $("question").focus();
@@ -97,11 +103,19 @@ async function choose(run) {
 }
 
 async function post(path, body) {
-  return fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  return fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal: state.asking.signal,
+  });
 }
 
 async function checked(response) {
-  if (!response.ok) throw new Error((await response.json()).error ?? response.statusText);
+  if (!response.ok) {
+    const { error } = await response.json().catch(() => ({}));
+    throw new Error(error ?? `The server answered ${response.status}.`);
+  }
   return response;
 }
 
@@ -109,15 +123,16 @@ async function checked(response) {
 async function busy(work) {
   if (state.busy) return;
   state.busy = true;
+  const asking = (state.asking = new AbortController());
   $("ask").querySelector("button").disabled = true;
   try {
     await work();
   } catch (error) {
-    state.events = [...state.events, { type: "error", text: error.message }];
+    if (!asking.signal.aborted) state.events = [...state.events, { type: "error", text: error.message }];
   } finally {
     state.busy = false;
     $("ask").querySelector("button").disabled = false;
-    draw({ isNew: true });
+    if (!asking.signal.aborted) draw({ isNew: true });
   }
 }
 
@@ -159,8 +174,7 @@ $("ask").addEventListener("submit", (event) => {
   if (text) askLive(text);
 });
 $("manager").addEventListener("change", () => {
-  state.session = null;
-  state.events = [];
+  leave();
   draw();
 });
 

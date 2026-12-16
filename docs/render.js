@@ -59,7 +59,9 @@ function inline(text, raw) {
 /** Writes the little Markdown that the model uses: paragraphs, lists and bold. */
 export function prose(text, raw = false) {
   const blocks = [];
-  for (const line of text.split("\n").map((each) => each.trim()).filter(Boolean)) {
+  for (const indented of text.split("\n").filter((each) => each.trim())) {
+    const line = indented.trim();
+    const isNested = /^\s{2,}/.test(indented);
     const item = line.match(/^(?:([-*•])|\d+[.)])\s+(.*)$/);
     const heading = line.match(/^#+\s+(.*)$/);
     if (!item) {
@@ -67,6 +69,12 @@ export function prose(text, raw = false) {
       continue;
     }
     const tag = item[1] ? "ul" : "ol";
+    const parent = isNested && blocks.at(-1)?.matches("ul, ol") ? blocks.at(-1).lastElementChild : null;
+    if (parent) {
+      if (parent.lastElementChild?.localName !== tag) parent.append(make(tag));
+      parent.lastElementChild.append(make("li", {}, inline(item[2], raw)));
+      continue;
+    }
     if (blocks.at(-1)?.localName !== tag) blocks.push(make(tag));
     blocks.at(-1).append(make("li", {}, inline(item[2], raw)));
   }

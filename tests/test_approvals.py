@@ -9,7 +9,7 @@ import pytest
 from anthropic.types import Message
 from conftest import ScriptedClient, call, message, text
 
-from copilot.agent import Agent, Conversation
+from copilot.agent import Agent, Conversation, Outcome
 from copilot.approvals import Result
 from copilot.team_data import AbsenceStatus
 from fictional_company.answers import Answers, Cause
@@ -217,7 +217,7 @@ def test_a_request_that_changed_is_not_approved(
     assert "not as it was" in decision.detail
 
 
-@pytest.mark.parametrize("ending", ["max_tokens", "error"])
+@pytest.mark.parametrize("ending", ["max_tokens", "empty", "error"])
 def test_an_unfinished_answer_leaves_no_proposals(data: FictionalTeamData, request_: Absence, ending: str) -> None:
     """Nobody has read why they were made, and the model will not remember them."""
     tool_call = propose("approve_absence", request_.person_id, request=request_.id)
@@ -227,6 +227,8 @@ def test_an_unfinished_answer_leaves_no_proposals(data: FictionalTeamData, reque
             return message(tool_call, stop_reason="tool_use")
         if ending == "error":
             raise ConnectionError
+        if ending == "empty":
+            return message()
         return message(text("I have left"), stop_reason=ending)
 
     conversation = Agent(ScriptedClient(reply), HAIKU, data).start()
@@ -234,8 +236,12 @@ def test_an_unfinished_answer_leaves_no_proposals(data: FictionalTeamData, reque
         with pytest.raises(ConnectionError):
             conversation.ask("Approve it.")
     else:
-        assert conversation.ask("Approve it.").proposals == []
+        answer = conversation.ask("Approve it.")
+        assert answer.proposals == []
+        assert answer.outcome is not Outcome.ANSWERED
+        assert answer.text
     assert conversation.pending == ()
+    assert conversation.spent_usd > 0
 
 
 def test_a_decision_that_breaks_can_be_tried_again(
@@ -274,3 +280,21 @@ def test_a_discarded_answer_after_a_decision_still_tells_the_decision(
     assert [m["role"] for m in last[-2:]] == ["user", "system"]
     assert "P1 (approve_absence): done" in last[-1]["content"]
     assert "The person writes in Spanish" in last[-1]["content"]
+
+
+def test_another_message_at_the_same_time_is_not_a_failure(
+    data: FictionalTeamData, answers: Answers, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Taking it for one would let the agent propose the same message again, and the employee would get it twice."""
+    day = answers.open_days[0]
+    tool_call = propose("ask_clock_out", day.person_id, day=day.day.isoformat(), message="When did you leave?")
+    conversation, _ = conversation_with(data, message(tool_call, stop_reason="tool_use"), message(text("Ready.")))
+    conversation.ask("Ask them.")
+    send = data.send_message
+
+    def send_after_somebody_else(*, person: str, text: str) -> None:
+        send(person=person, text="Something else.")
+        send(person=person, text=text)
+
+    monkeypatch.setattr(data, "send_message", send_after_somebody_else)
+    assert conversation.decide("P1", approved=True, by="owner").result is Result.DONE

@@ -28,7 +28,7 @@ def main() -> None:
 
     company, _ = generate(arguments.seed, arguments.reference_date)
     data = FictionalTeamData(limit_company(company, MANAGERS[arguments.manager]))
-    conversation = Agent(Anthropic(), arguments.model).start()
+    conversation = Agent(Anthropic(), arguments.model, data).start()
 
     if arguments.question:
         _show(conversation.ask(arguments.question), arguments.model)

@@ -52,7 +52,8 @@ PROPOSE_ACTION: ToolParam = define(
         },
         "request": {
             "type": ["string", "null"],
-            "description": "The request, written as in list_absences. Null for any other action.",
+            "description": "The reference of the request, such as A7, from list_absences or get_person_days. "
+            "Null for any other action.",
         },
         "reason": {
             "type": "string",
@@ -114,7 +115,9 @@ class Proposals:
         """
         check_arguments(PROPOSE_ACTION, arguments)
         action = Action(arguments["action"])
-        if (action in MESSAGE_ACTIONS) != bool(arguments["message"]):
+        if not arguments["reason"].strip():
+            raise ToolError("The reason cannot be empty.")
+        if (action in MESSAGE_ACTIONS) != bool((arguments["message"] or "").strip()):
             raise ToolError(f"{action} {'needs a message' if action in MESSAGE_ACTIONS else 'takes no message'}.")
         # A made-up clock-out time would end up in a legal record.
         if unknown := _times(f"{arguments['reason']} {arguments['message']}") - _times(seen):
@@ -205,11 +208,16 @@ class Proposals:
         wanted, meaning = _WANTED[proposal.action]
         if not wanted(days[0]):
             raise ToolError(f"{proposal.day.isoformat()} is not {meaning} for {proposal.person}.")
-        if proposal.action is Action.ASK_CLOCK_OUT:
-            clocked_in = {f"{days[0].clocked_in:%H:%M}"} if days[0].clocked_in else set()
-            message = proposal.message or ""
-            if _times(message) - clocked_in or _OTHER_TIMES.search(message):
-                raise ToolError("Ask when they left without suggesting a time. Only the clock-in can be mentioned.")
+        self._check_message(proposal, days[0])
+
+    def _check_message(self, proposal: Proposal, day: PersonDayDetail) -> None:
+        """Only the times on record for that day can be mentioned. Any other, even the scheduled one, is a hint."""
+        message = proposal.message or ""
+        recorded = {f"{moment:%H:%M}" for moment in (day.clocked_in, day.clocked_out) if moment}
+        # A long day has both times, and its length can be mentioned: "14 h" is not a time there.
+        hints_otherwise = proposal.action is not Action.ASK_LONG_DAY and _OTHER_TIMES.search(message)
+        if _times(message) - recorded or hints_otherwise:
+            raise ToolError("Do not suggest a time in the message. Only the clocked ones can be mentioned.")
 
 
 _WANTED: dict[Action, tuple[Callable[[PersonDayDetail], bool], str]] = {

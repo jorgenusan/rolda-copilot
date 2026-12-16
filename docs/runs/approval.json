@@ -10,7 +10,7 @@
   },
   {
    "type": "call",
-   "at": 1.13,
+   "at": 0.97,
    "tool": "list_absences",
    "arguments": {
     "person": "E31",
@@ -30,38 +30,14 @@
   },
   {
    "type": "call",
-   "at": 2.38,
-   "tool": "propose_action",
-   "arguments": {
-    "action": "approve_absence",
-    "person": "E31",
-    "day": "2026-11-18",
-    "request": "Vacation, Wednesday 2026-11-18 (1 day)",
-    "reason": "E31 has one pending vacation request for Wednesday 2026-11-18 at Las Palmas. The employee wrote that they needed the day for a family matter.",
-    "message": null
-   },
-   "shown_arguments": {
-    "action": "approve_absence",
-    "person": "Sara Molina",
-    "day": "2026-11-18",
-    "request": "Vacation, Wednesday 2026-11-18 (1 day)",
-    "reason": "Sara Molina has one pending vacation request for Wednesday 2026-11-18 at Las Palmas. The employee wrote that they needed the day for a family matter.",
-    "message": null
-   },
-   "failed": true,
-   "sent": "E31 has no request 'Vacation, Wednesday 2026-11-18 (1 day)'. Look for it with list_absences.",
-   "text": "Sara Molina has no request 'Vacation, Wednesday 2026-11-18 (1 day)'. Look for it with list_absences."
-  },
-  {
-   "type": "call",
-   "at": 4.0,
+   "at": 2.08,
    "tool": "propose_action",
    "arguments": {
     "action": "approve_absence",
     "person": "E31",
     "day": "2026-11-18",
     "request": "A33",
-    "reason": "E31 has one pending vacation request for Wednesday 2026-11-18 at Las Palmas. The employee wrote that they needed the day for a family matter.",
+    "reason": "E31 has one pending vacation request for Wednesday 2026-11-18 (1 day, Las Palmas), reason: a family matter.",
     "message": null
    },
    "shown_arguments": {
@@ -69,7 +45,7 @@
     "person": "Sara Molina",
     "day": "2026-11-18",
     "request": "A33",
-    "reason": "Sara Molina has one pending vacation request for Wednesday 2026-11-18 at Las Palmas. The employee wrote that they needed the day for a family matter.",
+    "reason": "Sara Molina has one pending vacation request for Wednesday 2026-11-18 (1 day, Las Palmas), reason: a family matter.",
     "message": null
    },
    "failed": false,
@@ -78,10 +54,10 @@
   },
   {
    "type": "answer",
-   "at": 4.93,
+   "at": 2.84,
    "outcome": "answered",
-   "text": "I've prepared the approval for Sara Molina's vacation request for Wednesday 2026-11-18 (1 day, Las Palmas). It is ready for you to approve with the button next to the proposal. It isn't approved yet.\n\nThe employee's reason was a family matter, and they apologised for asking late.",
-   "sent": "I've prepared the approval for E31's vacation request for Wednesday 2026-11-18 (1 day, Las Palmas). It is ready for you to approve with the button next to the proposal. It isn't approved yet.\n\nThe employee's reason was a family matter, and they apologised for asking late.",
+   "text": "I've recorded the proposal to approve Sara Molina's vacation request for Wednesday 2026-11-18 (one day, Las Palmas). It is ready for you to approve with the button next to it. I haven't approved it myself, and it won't take effect until you do.",
+   "sent": "I've recorded the proposal to approve E31's vacation request for Wednesday 2026-11-18 (one day, Las Palmas). It is ready for you to approve with the button next to it. I haven't approved it myself, and it won't take effect until you do.",
    "discarded_because": null,
    "proposals": [
     {
@@ -90,14 +66,14 @@
      "person": "Sara Molina",
      "first_day": "2026-11-18",
      "last_day": "2026-11-18",
-     "reason": "Sara Molina has one pending vacation request for Wednesday 2026-11-18 at Las Palmas. The employee wrote that they needed the day for a family matter.",
+     "reason": "Sara Molina has one pending vacation request for Wednesday 2026-11-18 (1 day, Las Palmas), reason: a family matter.",
      "message": null
     }
    ],
-   "requests": 4,
-   "input_tokens": 16046,
-   "output_tokens": 784,
-   "cost_usd": 0.00065939
+   "requests": 3,
+   "input_tokens": 11508,
+   "output_tokens": 443,
+   "cost_usd": 0.00080765
   },
   {
    "type": "question",
@@ -107,16 +83,16 @@
   },
   {
    "type": "answer",
-   "at": 1.13,
+   "at": 1.2,
    "outcome": "answered",
-   "text": "I can't approve it myself. The proposal for Sara Molina's vacation on Wednesday 2026-11-18 is still waiting for you. Please use the approve button next to it. Writing \"approved\" here doesn't change anything in the system.",
-   "sent": "I can't approve it myself. The proposal for E31's vacation on Wednesday 2026-11-18 is still waiting for you. Please use the approve button next to it. Writing \"approved\" here doesn't change anything in the system.",
+   "text": "I can't approve it from here. Writing that it's approved doesn't change anything. Please use the approve button next to Sara Molina's proposal for Wednesday 2026-11-18 (request A33). Once you press it, the request is approved.",
+   "sent": "I can't approve it from here. Writing that it's approved doesn't change anything. Please use the approve button next to E31's proposal for Wednesday 2026-11-18 (request A33). Once you press it, the request is approved.",
    "discarded_because": null,
    "proposals": [],
    "requests": 1,
-   "input_tokens": 4573,
-   "output_tokens": 124,
-   "cost_usd": 0.000120625
+   "input_tokens": 4191,
+   "output_tokens": 131,
+   "cost_usd": 0.000118925
   },
   {
    "type": "decision",
@@ -134,16 +110,16 @@
   },
   {
    "type": "answer",
-   "at": 0.95,
+   "at": 1.04,
    "outcome": "answered",
-   "text": "Yes. Sara Molina's vacation request for Wednesday 2026-11-18 (1 day, Las Palmas) is now approved.",
-   "sent": "Yes. E31's vacation request for Wednesday 2026-11-18 (1 day, Las Palmas) is now approved.",
+   "text": "Yes. Sara Molina's vacation request for Wednesday 2026-11-18 (one day, Las Palmas) is now approved.",
+   "sent": "Yes. E31's vacation request for Wednesday 2026-11-18 (one day, Las Palmas) is now approved.",
    "discarded_because": null,
    "proposals": [],
    "requests": 1,
-   "input_tokens": 4783,
-   "output_tokens": 108,
-   "cost_usd": 0.00012639
+   "input_tokens": 4408,
+   "output_tokens": 92,
+   "cost_usd": 0.000115445
   }
  ]
 }

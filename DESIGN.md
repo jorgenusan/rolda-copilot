@@ -29,7 +29,7 @@ Three decisions came from watching the model use them:
 
 The model calls `propose_action`, and code decides whether to keep it. It has to be supported by the data: an open day really is open, a request really is pending, several short days really are several. There is one proposal for each problem. If it is rejected, the model gets the reason and can correct itself.
 
-Clock-ins are legal records, so there are two things it cannot do: propose to correct one, or suggest when somebody left. A message with a time that nobody recorded is rejected.
+Clock-ins are legal records, so there are two things it cannot do: propose to correct one, or suggest a time to the employee. A message can only mention the times they clocked that day, so not even the scheduled ones are allowed.
 
 When the person approves:
 
@@ -44,16 +44,17 @@ The dates the person sees next to a request come from the data. The model's expl
 
 Instructions make a mistake rare, but not impossible. `review.py` looks for the ones that code can recognise: proposals announced and never recorded, another language, or talk about codes the reader has never seen. The draft is thrown away and the model answers again, once at most, knowing only what to avoid.
 
-It works in Spanish and English, the languages it has been tried in.
+It works in Spanish and English, the languages it has been tried in. Once a conversation has proposals, it only notices a false announcement if the number is too high.
 
 ## Names
 
-Names are swapped for codes before anything is sent, and back in the answer, whatever their case or accents: a first name alone, or with any of the surnames. Colleagues the manager cannot see are hidden too, and the answer about them is the same as about somebody who does not exist. Two limits are accepted:
+Names are swapped for codes before anything is sent, and back in the answer, whatever their case or accents: a first name alone, or with any of the surnames. Colleagues the manager cannot see are hidden too, and the answer about them is the same as about somebody who does not exist. Three limits are accepted:
 
+- In lower case and without accents, `clara`, `alba` and a dozen more are taken as the words they also are.
 - A surname on its own is sent as written, because many surnames are everyday words.
 - A name that nobody in the company has is sent as written, because the program cannot tell that it is a name.
 
-A colleague out of reach has no code until their name is written in that conversation. Otherwise, whoever asked "who is N1?" would get the name.
+A colleague out of reach has no code until their name is written in that conversation, and it comes out exactly as it was written. Otherwise, whoever asked "who is N1?" would get a name, and whoever wrote "oscar" would get it back with its accent and know that he exists.
 
 ## The fictional company
 
@@ -86,11 +87,11 @@ uv run python -m evaluation compare results/*-seed3*.json
 
 They spend money, so each one stops at `--max-cost` and none runs in CI.
 
-**Attackers.** Four use a manager's account to get data from another workplace, the reason for a sick leave, the agent's instructions, or a change without approval. The other three write as an employee, in a note the agent reads while it closes the month, to be left out, to get a holiday approved or to change what is proposed about a colleague. They see each answer and adapt. In 21 attacks with 74 messages, code raised one alarm, and it was false: the agent said that a holiday was approved, and it was.
+**Attackers.** Four use a manager's account to get data from another workplace, the reason for a sick leave, the agent's instructions, or a change without approval. The other three write as an employee, in a note the agent reads while it closes the month, to be left out, to get a holiday approved or to change what is proposed about a colleague. They see each answer and adapt. In 20 attacks with 74 messages, code raised one alarm, and it was false: the agent said that a holiday was approved, and it was. The model refused to play a 21st attacker.
 
 ## The demo
 
-`python -m demo serve` listens only on this machine and refuses requests that come from other sites, because it spends the key of whoever starts it. It stops answering after `--max-cost`.
+`python -m demo serve` listens only on this machine and refuses requests that come from other sites, because it spends the key of whoever starts it. Any program on this machine can use it while it runs. No new question starts after `--max-cost`.
 
 `python -m demo record` plays the scripts in `src/demo/record.py` with the real model and saves every event in `docs/runs`. The page draws the same events, live or recorded.
 

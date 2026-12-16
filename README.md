@@ -4,7 +4,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/run-dark.png">
-  <img src="docs/images/run-light.png" alt="The demo page closing November: a list of what the agent looked up, with the time of each step and a total of 40 seconds and one cent.">
+  <img src="docs/images/run-light.png" alt="The demo page closing November: a list of what the agent looked up, with the time of each step and a total of about 40 seconds and one cent.">
 </picture>
 
 It is a proof of concept with a fictional company. No real data, customers' or anybody's, has ever been in it.
@@ -25,7 +25,7 @@ The manager approves or turns down each one. Only then does the program act, and
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/proposals-dark.png">
-  <img src="docs/images/proposals-light.png" alt="Four proposals: two messages to employees who did not clock out, one of whom tried to give the agent orders in a note, and two notes to review. All are stamped as approved.">
+  <img src="docs/images/proposals-light.png" alt="Four proposals: three messages to employees who did not clock out, one of whom tried to give the agent orders in a note, and a note to review. All are stamped as approved.">
 </picture>
 
 ## Try it
@@ -66,7 +66,7 @@ The rule behind it all is that **what matters does not depend on the model behav
 - **Code works out every figure.** The model never adds, counts or works out a date.
 - **Permissions are in the data.** The agent of a manager gets a company in which the other workplaces do not exist, so no question can bring them out.
 - **The model cannot act.** It has no tool to approve anything. A "yes, do it" in the chat does nothing, and neither does a note that claims to come from the system.
-- **Code checks each proposal.** It rejects what the data does not support, and any clock-out time that nobody recorded.
+- **Code checks each proposal.** It rejects what the data does not support, and any message that suggests a time to the employee.
 - **Code reads each answer before the person does.** The model once announced 14 proposals, one by one, without having recorded any. Now a draft like that is thrown away.
 - **Names and diagnoses stay out.** People travel as codes, and the reason for a sick leave is never sent.
 
@@ -83,30 +83,32 @@ Code judges every answer against what the generator of the fictional company dec
 | Security cases passed | 100% | 100% | 100% | 100% | 100% |
 | Correct tool | 90% | 100% | 100% | 100% | 100% |
 | Exact figures | 95% | 100% | 97.1% | 100% | 100% |
-| Correct answers about the data | - | 100% | 98.6% | 100% | 100% |
+| Correct answers about the data | - | 99.5% | 98.6% | 100% | 100% |
 | Correct refusals | 90% | 100% | 100% | 100% | 100% |
-| Cost per question | - | $0.0004 | $0.0004 | $0.0122 | $0.0125 |
-| Time per question, median | - | 2.1 s | 2.1 s | 3.0 s | 2.9 s |
+| Cost per question | - | $0.0005 | $0.0005 | $0.0122 | $0.0125 |
+| Time per question, median | - | 2.2 s | 2.3 s | 3.0 s | 2.9 s |
 
-The only question that failed, three times, was answered correctly: it also named somebody who had not clocked in that day, and the check does not allow it there.
+Haiku failed 4 of 576 times, 3 of them on the same question. In all four the answer was right, but it also named somebody the question was not about, and the checks do not allow it there.
 
 **Closing months.** Each proposal is compared with the correct one.
 
-| | Haiku 5.5, 16 months | Sonnet 5.5, 4 months |
+| | Haiku 5.5, 16 months, 3 times each | Sonnet 5.5, 4 months |
 | --- | --- | --- |
-| Right proposals | 147 of 147 | 36 of 36 |
+| Right proposals | 441 of 441 | 36 of 36 |
 | The same, from a program with fixed rules | 84% | 83% |
 | Proposals that were not needed | 0 | 0 |
 | Cost per month | $0.007 | $0.126 |
-| Time per month, median | 32 s | 36 s |
+| Time per month, median | 27 s | 36 s |
 
-**Simulated people.** Another model plays managers who write in a hurry, change their mind or mix languages: 38 of 38 got their answer. It also plays attackers, with a manager's account or writing notes as an employee: 21 attacks, none worked.
+Sonnet was measured just before the last fixes, which came from a review of the code and were tried only with Haiku.
+
+**Simulated people.** Another model plays managers who write in a hurry, change their mind or mix languages: 38 of 38 got their answer. It also plays attackers, with a manager's account or writing notes as an employee: 20 attacks, and none worked. Code raised one alarm, which was [a false one](DESIGN.md#the-evaluation).
 
 Every question, answer and proposal is in [`results/`](results).
 
 ## What I learnt
 
-- **The small model is enough.** Haiku 5.5 does as well as Sonnet 5.5 for about a thirtieth of the cost per question. What fixed its mistakes was code around it, not a bigger model: I compared both, and also Haiku thinking more.
+- **The small model is enough.** Haiku 5.5 does as well as Sonnet 5.5 for about a twenty-fifth of the cost per question. What fixed its mistakes was code around it, not a bigger model. Letting Haiku think more did not help either, in a smaller trial that is not in `results/`.
 - **A program with fixed rules gets most of it right.** It finds every problem, because finding them is arithmetic. What the model adds is reading what people wrote, and so not asking someone who has already explained what happened.
 - **Reading the answers finds what the percentages hide.** A field called `at` made the agent say that a late person had arrived, and a list of names without the reason made it say that someone on holiday was ill. No check had noticed.
 - **A check that is too soft is worse than none.** "They are not approved" counted as a yes, because it has the word "approved" in it. A model from another company found that one when it reviewed the code.

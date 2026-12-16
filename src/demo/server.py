@@ -36,8 +36,10 @@ class App:
         self._client = client
         self._company = company
         self._left = max_cost
-        self._sessions: OrderedDict[str, tuple[Session, Lock]] = OrderedDict()
-        self._lock = Lock()
+        self._sessions: OrderedDict[str, Session] = OrderedDict()
+        self._sessions_lock = Lock()
+        # One question at a time: there is one person, and questions at once could spend more than the limit.
+        self._turn = Lock()
 
     def start(self, manager: object) -> str:
         """Start a conversation and return its key. The oldest one is forgotten when there are too many."""
@@ -45,8 +47,8 @@ class App:
             raise BadRequestError("Nobody is called that.")
         session = Session(self._client, self.model, self._company, manager)
         key = token_urlsafe()
-        with self._lock:
-            self._sessions[key] = session, Lock()
+        with self._sessions_lock:
+            self._sessions[key] = session
             while len(self._sessions) > MAX_SESSIONS:
                 self._sessions.popitem(last=False)
         return key
@@ -55,33 +57,30 @@ class App:
         """Ask in a conversation, unless the money is spent."""
         if not isinstance(question, str) or not 0 < len(question.strip()) <= MAX_QUESTION:
             raise BadRequestError(f"A question has between 1 and {MAX_QUESTION} characters.")
-        session, lock = self._find(key)
-        if self._left <= 0:
-            raise BadRequestError("The money for this session is spent. Start the server again to go on.")
-
-        def count_and_emit(event: Event) -> None:
-            if event["type"] == "answer":
-                with self._lock:
-                    self._left -= Decimal(str(event["cost_usd"]))
-            emit(event)
-
-        with lock:
-            session.ask(question.strip(), count_and_emit)
+        session = self._find(key)
+        with self._turn:
+            if self._left <= 0:
+                raise BadRequestError("The money for this session is spent. Start the server again to go on.")
+            before = session.spent_usd
+            try:
+                session.ask(question.strip(), emit)
+            finally:
+                self._left -= session.spent_usd - before
 
     def decide(self, key: object, proposal: object, approved: object) -> Event:
         """Approve or turn down a proposal."""
         if not isinstance(approved, bool):
             raise BadRequestError("A proposal is approved or not.")
-        session, lock = self._find(key)
-        with lock:
+        session = self._find(key)
+        with self._turn:
             try:
                 return session.decide(str(proposal), approved=approved)
             except KeyError as error:
                 raise BadRequestError("That proposal is not waiting for anybody.") from error
 
-    def _find(self, key: object) -> tuple[Session, Lock]:
-        """Return a conversation and its lock: two questions at once would mix."""
-        with self._lock:
+    def _find(self, key: object) -> Session:
+        """Return a conversation."""
+        with self._sessions_lock:
             if not isinstance(key, str) or key not in self._sessions:
                 raise BadRequestError("That conversation is over. Start another one.")
             return self._sessions[key]

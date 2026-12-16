@@ -15,6 +15,8 @@ from fictional_company.team_data import FictionalTeamData
     ("question", "answer", "problem"),
     [
         ("Prepara el cierre.", "He dejado 14 propuestas listas.", "none recorded"),
+        ("Pregúntale.", "He preparado la propuesta para preguntarle por el día sin cerrar.", "none recorded"),
+        ("Ask her.", "I prepared the proposal because she did not clock out.", "none recorded"),
         ("Close November.", "Press the button to approve it.", "none recorded"),
         (
             "¿Cuánto trabajó Roberto?",

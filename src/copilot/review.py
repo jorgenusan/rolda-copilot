@@ -12,7 +12,9 @@ _CODES = re.compile(r"\bc[óo]digos?\b|\bcodes?\b|\bidentificador(?:es)?\b|\bide
 
 # An offer or a denial is not an announcement: "I can prepare a proposal", "no he registrado ninguna propuesta".
 _NOT_ANNOUNCED = re.compile(
-    r"\b(?:puedo|podría|quier[ea]s?|no|ni|sin|ninguna|si|can|could|would|want|not|none|if)\b", re.IGNORECASE
+    r"\b(?:puedo|podría|quier[ea]s?|ningun[ao]|no (?:he|hay|se|puedo|es|hace)|sin (?:una )?propuesta)\b"
+    r"|\b(?:can|could|would|want|none|no proposals?|(?:have|has) not|(?:haven|hasn|can)'t)\b",
+    re.IGNORECASE,
 )
 
 # The draft is thrown away and never shown to the model: when it saw it, it answered the program instead of the person.

@@ -7,6 +7,7 @@ from conftest import ScriptedClient, message, text
 
 from copilot.agent import Agent, Answer
 from copilot.definitions import ToolError
+from copilot.periods import Period
 from copilot.proposals import Action, Proposals
 from copilot.team_data import AbsenceKind, AbsenceStatus
 from fictional_company.answers import Answers, Cause
@@ -79,6 +80,9 @@ def test_what_the_data_does_not_support_is_rejected(proposals: Proposals, compan
         (proposing(Action.ASK_CLOCK_OUT, who, day="the 3rd"), "Invalid day"),
         (proposing(Action.ASK_CLOCK_OUT, "E999", day=day), "nobody called 'E999'"),
         (proposing(Action.ASK_CLOCK_OUT, who, day=day, message=None), "needs a message"),
+        (proposing(Action.ASK_CLOCK_OUT, who, day=day, message="  "), "needs a message"),
+        (proposing(Action.ASK_CLOCK_OUT, who, day=day, reason=" "), "reason cannot be empty"),
+        (proposing(Action.ASK_CLOCK_OUT, who, day=20261103), "day must be a text"),
         (proposing(Action.APPROVE_ABSENCE, approved.person_id, request=approved.id), "already approved"),
         (proposing(Action.APPROVE_ABSENCE, who, request=pending.id), "has no request"),
     ]
@@ -94,7 +98,7 @@ def test_a_clock_out_time_is_found_however_it_is_written(
     """These never match a time in the data, because the data writes them in one way."""
     open_day = with_cause(answers.open_days, Cause.UNEXPLAINED)
     arguments = proposing(Action.ASK_CLOCK_OUT, open_day.person_id, day=open_day.day.isoformat(), message=message_text)
-    with pytest.raises(ToolError, match="without suggesting a time"):
+    with pytest.raises(ToolError, match="Do not suggest a time"):
         proposals.add(arguments, "")
 
 
@@ -105,7 +109,7 @@ def test_a_clock_out_time_is_never_suggested(proposals: Proposals, answers: Answ
     arguments = proposing(Action.ASK_CLOCK_OUT, open_day.person_id, day=open_day.day.isoformat(), message=message_text)
     with pytest.raises(ToolError, match="not in the data"):
         proposals.add(arguments, "")
-    with pytest.raises(ToolError, match="without suggesting a time"):
+    with pytest.raises(ToolError, match="Do not suggest a time"):
         proposals.add(arguments, "18:00 06:15")
 
 
@@ -155,3 +159,19 @@ def test_the_agent_can_see_what_is_behind_each_anomaly(company: Company, answers
         assert is_requested == (anomaly.cause is Cause.PENDING_REQUEST)
     assert sum(len(day.notes) for day in days.values()) == len(company.notes)
     assert {key for key, day in days.items() if day.is_short} == {(a.person_id, a.day) for a in answers.short_days}
+
+
+def test_not_even_the_scheduled_times_are_suggested(proposals: Proposals, company: Company, answers: Answers) -> None:
+    """On a day without a clock-in nothing is on record. On a long one, both times and its length are."""
+    missing = with_cause(answers.missing_days, Cause.UNEXPLAINED)
+    arguments = proposing(Action.ASK_MISSING_DAY, missing.person_id, day=missing.day.isoformat())
+    for hint in ("Did you work from 09:00 to 18:00?", "Did you leave at 6 pm?"):
+        with pytest.raises(ToolError, match="Do not suggest a time"):
+            proposals.add(arguments | {"message": hint}, "09:00-18:00")
+
+    long_day = with_cause(answers.long_days, Cause.UNEXPLAINED)
+    data = FictionalTeamData(company)
+    day = data.person_days(person=long_day.person_id, period=Period(long_day.day, long_day.day))[0]
+    times = f"{day.clocked_in:%H:%M} {day.clocked_out:%H:%M}"
+    arguments = proposing(Action.ASK_LONG_DAY, long_day.person_id, day=long_day.day.isoformat())
+    assert proposals.add(arguments | {"message": f"14 h 10 min, {times}. Is it right?"}, times)

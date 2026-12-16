@@ -1,6 +1,7 @@
 """One conversation told as events, which is what the page draws, live or recorded."""
 
 from collections.abc import Callable
+from decimal import Decimal
 from time import perf_counter
 from typing import Any
 
@@ -82,6 +83,11 @@ class Session:
                 "cost_usd": float(answer.cost_usd),
             }
         )
+
+    @property
+    def spent_usd(self) -> Decimal:
+        """What the conversation has cost so far."""
+        return self._conversation.spent_usd
 
     def decide(self, proposal_id: str, *, approved: bool) -> Event:
         """Carry out a proposal or turn it down, and tell what came of it.

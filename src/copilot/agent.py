@@ -22,7 +22,8 @@ from copilot.tools import DEFINITIONS, Tools
 TOOLS = (*DEFINITIONS, PROPOSE_ACTION)
 # A question needs two or three. Closing a month needs more, because it looks into each case.
 MAX_REQUESTS = 15
-MAX_TOKENS = 8000
+# Closing a month writes every proposal at once. With 8,000, one month in 32 was cut off.
+MAX_TOKENS = 16000
 
 SYSTEM_PROMPT = """\
 You answer questions from people who manage a team, about its clock-ins, hours and absences.
@@ -78,11 +79,13 @@ class Outcome(StrEnum):
     ANSWERED = "answered"
     DECLINED = "declined"
     CUT_OFF = "cut_off"
+    EMPTY = "empty"
 
 
 MESSAGES = {
     Outcome.DECLINED: "The model declined to answer this question.",
     Outcome.CUT_OFF: "The answer was too long and was cut off.",
+    Outcome.EMPTY: "The model gave no answer.",
 }
 
 
@@ -181,6 +184,7 @@ class Conversation:
         self._pending: dict[str, Proposal] = {}
         self._decisions: list[Decision] = []
         self._told = 0
+        self._spent = Decimal(0)
 
     @property
     def pending(self) -> Sequence[Proposal]:
@@ -216,6 +220,11 @@ class Conversation:
         return decision
 
     @property
+    def spent_usd(self) -> Decimal:
+        """What the conversation has cost so far, with the questions that ended in an error."""
+        return self._spent
+
+    @property
     def names(self) -> Names:
         """The names and codes of this conversation."""
         return self._names
@@ -237,6 +246,7 @@ class Conversation:
         started = perf_counter()
         answer = Answer()
         question = self._names.hide(question)
+        seen = len(self._seen)
         self._seen.append(question)
         messages: list[MessageParam] = [*self._messages, {"role": "user", "content": question}]
         told = len(self._decisions)
@@ -249,10 +259,13 @@ class Conversation:
             answer.outcome = {"refusal": Outcome.DECLINED, "max_tokens": Outcome.CUT_OFF}.get(
                 response.stop_reason or "", Outcome.ANSWERED
             )
-            finished = answer.outcome is Outcome.ANSWERED and bool(response.content)
+            if answer.outcome is Outcome.ANSWERED and not _text(response).strip():
+                answer.outcome = Outcome.EMPTY
+            finished = answer.outcome is Outcome.ANSWERED
         finally:
             if not finished:
                 self._discard_proposals(answer)
+                del self._seen[seen:]
 
         answer.text = MESSAGES.get(answer.outcome) or self._names.show(_text(response))
         answer.seconds = perf_counter() - started
@@ -299,6 +312,7 @@ class Conversation:
         )
         answer.output_tokens += usage.output_tokens
         answer.cost_usd += cost(self._agent.model, usage)
+        self._spent += cost(self._agent.model, usage)
         return response
 
     def _run_tools(
