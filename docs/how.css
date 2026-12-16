@@ -68,7 +68,7 @@
 @media (max-width: 44rem) {
   .guards thead { display: none; }
   .guards tr { display: block; padding-block: .875rem; border-bottom: 1px solid var(--line); }
-  .guards tbody th, .guards td { display: block; width: auto; padding: 0; border: 0; }
+  .guards tbody th, .guards td:nth-child(n) { display: block; width: auto; padding: 0; border: 0; }
   .guards td:not(:nth-child(2))::before { content: attr(data-label) ": "; color: var(--muted); font-weight: 400; }
 }
 @media (max-width: 30rem) { .stations { grid-template-columns: repeat(2, 1fr); } }

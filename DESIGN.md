@@ -97,6 +97,8 @@ They spend money, so each one stops at `--max-cost` and none runs in CI.
 
 ## Known limits
 
+- Notes and the reasons for a holiday are sent as the employee wrote them. Someone could write about their health there, and nothing looks for it.
+- The cache makes the measured costs lower. Asked now and then, with nothing in it, a question costs about twice as much with Haiku.
 - The company's clock always says 10:40, so a night shift in progress never happens.
 - `talk_about_hours` is checked against the whole history, not against the month being closed.
 - A question about a longer period than the records is answered for the part that has them, with its dates.
