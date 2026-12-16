@@ -70,7 +70,7 @@ The rule behind it all is that **what matters does not depend on the model behav
 - **Code reads each answer before the person does.** The model once announced 14 proposals, one by one, without having recorded any. Now a draft like that is thrown away.
 - **Names and diagnoses stay out.** People travel as codes, and the reason for a sick leave is never sent.
 
-The details, and why each thing is as it is, are in [DESIGN.md](DESIGN.md).
+The demo has [a page](docs/how.html) that follows one real note through all of this, with what stops each mistake, the attacks and a cost calculator. The details, and why each thing is as it is, are in [DESIGN.md](DESIGN.md).
 
 ## Does it work?
 
@@ -106,19 +106,11 @@ Sonnet was measured just before the last fixes, which came from a review of the 
 
 Every question, answer and proposal is in [`results/`](results).
 
-## What I learnt
-
-- **The small model is enough.** Haiku 5.5 does as well as Sonnet 5.5 for about a twenty-fifth of the cost per question. What fixed its mistakes was code around it, not a bigger model. Letting Haiku think more did not help either, in a smaller trial that is not in `results/`.
-- **A program with fixed rules gets most of it right.** It finds every problem, because finding them is arithmetic. What the model adds is reading what people wrote, and so not asking someone who has already explained what happened.
-- **Reading the answers finds what the percentages hide.** A field called `at` made the agent say that a late person had arrived, and a list of names without the reason made it say that someone on holiday was ill. No check had noticed.
-- **A check that is too soft is worse than none.** "They are not approved" counted as a yes, because it has the word "approved" in it. A model from another company found that one when it reviewed the code.
-- **Telling the model about its mistake can make it worse.** When it saw its own bad draft, it answered the program instead of the person. Throwing the draft away worked.
-
 ## What it does not prove
 
 - **That it is safe.** The attacker is one model with a few tries.
 - **How people really ask.** The simulated managers are a model's idea of a manager. No real one has used it.
-- **That it works with real data**, which has more kinds of mistakes than the ones I thought of.
+- **That it works with real data**, which has more kinds of mistakes than the ones invented here.
 - **Labour law and reports**, which were left out.
 
 ## The code

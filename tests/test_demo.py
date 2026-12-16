@@ -146,3 +146,27 @@ def test_the_recorded_runs_show_what_they_say(company: Company, name: str) -> No
     ]
     if run["manager"] == "raquel":
         assert not [event for event in events if event["type"] == "call" and "Las Palmas" in event["text"]]
+
+
+def test_the_pages_only_link_to_files_that_exist() -> None:
+    """Tests, documents and pages, in the repository or next to each other."""
+    root = PAGE.parent
+    for page in PAGE.glob("*.html"):
+        html = page.read_text(encoding="utf-8")
+        in_the_repository = re.findall(r'rolda-copilot/(?:blob|tree)/main/([^"#]+)"', html)
+        next_to_it = re.findall(r'(?:href|src)="([^"#:]+)"', html)
+        assert not [path for path in in_the_repository if not (root / path).exists()]
+        assert not [path for path in next_to_it if not (PAGE / path).exists()]
+
+
+def test_the_calculator_uses_the_measured_costs() -> None:
+    """The figures written in the page are the averages of the saved results, to two significant digits."""
+    script = (PAGE / "how.js").read_text(encoding="utf-8")
+    written = re.findall(r'name: "(\w+) 5\.5", question: ([\d.]+), close: ([\d.]+)', script)
+    assert [name for name, _, _ in written] == ["Haiku", "Sonnet"]
+    for (name, question, close), companies in zip(written, ((31, 32), (1, 4)), strict=True):
+        files = [f"claude-{name.lower()}-5-5-low-{kind}.json" for kind in (*(f"seed{n}" for n in companies), "closes")]
+        *asked, closed = (json.loads((PAGE.parent / "results" / file).read_text())["summary"] for file in files)
+        average = sum(summary["cost_per_question_usd"] for summary in asked) / len(asked)
+        assert float(question) == pytest.approx(average, rel=0.02)
+        assert float(close) == pytest.approx(closed["cost_per_month_usd"], rel=0.02)
