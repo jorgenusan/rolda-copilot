@@ -47,6 +47,21 @@ def test_long_names_and_ordinary_words(written: str, hidden: str) -> None:
     assert team.hide(written) == hidden
 
 
+@pytest.mark.parametrize(
+    ("written", "hidden"),
+    [
+        ("¿Cuánto trabajó Marcos Díaz?", "¿Cuánto trabajó Marcos Díaz?"),
+        ("Es Marcos Díaz, no Marcos Rey.", "Es Marcos Díaz, no E1."),
+        ("¿Y Marcos Rey Díaz? ¿Y Marcos?", "¿Y E1 Díaz? ¿Y E1?"),
+        ("HORAS DE MARCOS EN NOVIEMBRE", "HORAS DE E1 EN NOVIEMBRE"),
+        ("Did Marcos Monday's shift? Was Marcos I think late?", "Did E1 Monday's shift? Was E1 I think late?"),
+    ],
+)
+def test_the_surname_of_somebody_else_is_another_person(written: str, hidden: str) -> None:
+    """The agent once answered about Marcos Rey to whoever asked about Marcos Díaz, even after being corrected."""
+    assert Names({"E1": "Marcos Rey"}).hide(written) == hidden
+
+
 def test_outsiders_are_hidden_but_nothing_is_learnt_about_them() -> None:
     """Asking about Emilio does not bring out his surname. Someone on the team goes before an outsider."""
     team = Names({"E1": "Ana Prieto"}, outsiders=["Emilio Quintana", "Ana Robles"])

@@ -11,7 +11,11 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest", "ruff"]
+dev = [
+    "mypy>=2.5.0",
+    "pytest",
+    "ruff",
+]
 
 [build-system]
 requires = ["uv_build>=0.13.5,<0.14"]
@@ -23,6 +27,10 @@ module-name = ["copilot", "demo", "evaluation", "fictional_company", "simulation
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["tests"]
+
+[tool.mypy]
+files = ["src"]
+strict = true
 
 [tool.ruff]
 line-length = 120

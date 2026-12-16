@@ -2,13 +2,23 @@
 
 import re
 
-_SPANISH = re.compile(r"\b(?:el|la|los|de|del|que|qué|en|no|por|para|con|una?|es|está|ha|se|lo|le|y|ya|su)\b|[¿¡]")
-_ENGLISH = re.compile(r"\b(?:the|of|that|is|has|have|not|and|to|for|with|an|it|was|what|who|how|did|in)\b")
+# No word may be in both languages: "no" was, and an answer in English to a question in Spanish went unnoticed. "Las" is
+# out because it is in the names of places.
+_SPANISH = re.compile(
+    r"\b(?:el|la|los|de|del|que|qué|en|por|para|con|una?|es|está|están|ha|han|hay|se|lo|le|y|ya|su|sus|sin|más|al|como"
+    r"|pero|día|días|quién|tiene)\b|[¿¡]"
+)
+_ENGLISH = re.compile(
+    r"\b(?:the|of|that|is|are|has|have|not|and|to|for|with|an|it|was|were|what|who|how|did|does|in|on|at|there|they"
+    r"|their|this|from|days?)\b"
+)
 
 # In the two languages this has been tried in.
 _PROPOSALS = re.compile(r"propuest|propos|bot[óo]n|button|para que l[oa]s? apruebe|for you to approve", re.IGNORECASE)
 _HOW_MANY = re.compile(r"\b(\d{1,3})\W{1,4}(?:propuesta|proposal)", re.IGNORECASE)
 _CODES = re.compile(r"\bc[óo]digos?\b|\bcodes?\b|\bidentificador(?:es)?\b|\bidentifiers?\b", re.IGNORECASE)
+# What the tools call a request or a proposal, such as A7 or P1.
+_REFERENCES = re.compile(r"\b[AP]\d{1,3}\b")
 
 # An offer or a denial is not an announcement: "I can prepare a proposal", "no he registrado ninguna propuesta".
 _NOT_ANNOUNCED = re.compile(
@@ -42,12 +52,33 @@ def objections(question: str, text: str, *, proposals: int) -> str | None:
             f"It announced proposals, but {proposals or 'none'} recorded so far. If something has to be proposed, "
             "record it now with propose_action. If not, do not talk about proposals."
         )
-    if _CODES.search(text) and not _CODES.search(question):
-        problems.append("It talked about codes or identifiers. The reader sees names and does not know what those are.")
+    if any(pattern.search(text) and not pattern.search(question) for pattern in (_CODES, _REFERENCES)):
+        problems.append(
+            "It talked about codes or identifiers, or used one such as A7 or P1. The reader sees names and dates, and "
+            "does not know what those are."
+        )
     asked_in, answered_in = language(question), language(text)
     if asked_in and answered_in and asked_in != answered_in:
         problems.append(f"The person writes in {asked_in} and it was in {answered_in}.")
     return REVIEW.format(problems=" ".join(problems)) if problems else None
+
+
+def objections_to_a_reason(question: str, reason: str) -> str | None:
+    """Look for the same mistakes in the reason of a proposal. Its message may be in the employee's language.
+
+    Args:
+        question (str): What the person wrote last.
+        reason (str): Why the model proposes something, which the person reads.
+
+    Returns:
+        str | None: What to tell the model, or None if there is nothing to object to.
+    """
+    if _REFERENCES.search(reason):
+        return "Do not write references such as A7 in the reason. Tell a request by its dates."
+    asked_in, written_in = language(question), language(reason)
+    if asked_in and written_in and asked_in != written_in:
+        return f"The person writes in {asked_in}. Write the reason in {asked_in} too."
+    return None
 
 
 def _announces_proposals(text: str) -> bool:

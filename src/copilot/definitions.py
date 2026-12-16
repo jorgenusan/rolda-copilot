@@ -1,7 +1,7 @@
 """How a tool is described to the model, and how a call that does not follow the description is rejected."""
 
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, cast
 
 from anthropic.types import ToolParam
 
@@ -39,7 +39,7 @@ def check_arguments(tool: ToolParam, arguments: Mapping[str, Any]) -> None:
     Raises:
         ToolError: If an argument is missing, unknown, null when it cannot be, or not one of the values allowed.
     """
-    properties: dict[str, Any] = tool["input_schema"]["properties"]
+    properties = cast(dict[str, Any], tool["input_schema"]["properties"])
     if arguments.keys() != properties.keys():
         raise ToolError(f"{tool['name']} takes exactly these arguments: {', '.join(properties)}.")
     for argument, definition in properties.items():

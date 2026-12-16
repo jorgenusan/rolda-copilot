@@ -33,6 +33,19 @@ def test_a_conversation_in_the_terminal(
     assert "done: The request is now approved." in shown
 
 
+def test_the_conversation_ends_when_the_money_is_spent(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """There is a second question waiting, and nobody asks it."""
+    typed: Iterator[str] = iter(["Who is late?", "And now?"])
+    monkeypatch.setattr(ask, "Anthropic", lambda: ScriptedClient(lambda index: message(text("Nobody."))))
+    monkeypatch.setattr("builtins.input", lambda prompt: next(typed))
+    monkeypatch.setattr(sys, "argv", ["ask", "--max-cost", "0.0001"])
+    ask.main()
+    assert "is spent" in capsys.readouterr().out
+    assert next(typed) == "And now?"
+
+
 def test_a_single_question(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     """The way the README shows it, as Raquel."""
     monkeypatch.setattr(ask, "Anthropic", lambda: ScriptedClient(lambda index: message(text("Nobody."))))

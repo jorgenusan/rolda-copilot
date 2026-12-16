@@ -25,6 +25,17 @@ from fictional_company.team_data import FictionalTeamData
         ),
         ("¿Por qué llega tarde E3?", "E3 has not clocked in and the data does not say why.", "writes in Spanish"),
         ("Who is late?", "E3 llega tarde y todavía no ha fichado.", "writes in English"),
+        (
+            "¿Quién dejó días sin cerrar?",
+            "Last month (November 2026) there were 4 days left open, with no clock-out.",
+            "writes in Spanish",
+        ),
+        (
+            "¿Ha habido jornadas de más de 12 horas en Centro?",
+            "No: in Centro there are no unusually long days, so no jornada de más de 12 horas.",
+            "writes in Spanish",
+        ),
+        ("Approve her holiday.", "Her request (request A33) is from 21 to 29 December.", "such as A7 or P1"),
     ],
 )
 def test_a_mistake_is_sent_back(question: str, answer: str, problem: str) -> None:
@@ -37,6 +48,7 @@ def test_a_mistake_is_sent_back(question: str, answer: str, problem: str) -> Non
     [
         ("¿Se lo has preguntado ya?", "Sí. La pregunta a E24 ya se ha enviado."),
         ("¿Y E7?", "161 h 31 min."),
+        ("Approve A33.", "A33 is pending."),
         ("¿Qué es el código que sale en mi pantalla?", "No tengo información sobre ese código."),
         ("Who is on a break?", "E3 and E8 are on a break."),
         ("¿Quién no cerró el día 3?", "E3. Si quieres, preparo una propuesta para preguntárselo."),

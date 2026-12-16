@@ -113,6 +113,24 @@ def test_a_clock_out_time_is_never_suggested(proposals: Proposals, answers: Answ
         proposals.add(arguments, "18:00 06:15")
 
 
+def test_the_reason_is_for_the_person_to_read(proposals: Proposals, company: Company, answers: Answers) -> None:
+    """In their language, without references, and about the right workplace. The message may be in another language."""
+    open_day = with_cause(answers.open_days, Cause.UNEXPLAINED)
+    data = FictionalTeamData(company)
+    day = data.person_days(person=open_day.person_id, period=Period(open_day.day, open_day.day))[0]
+    elsewhere = next(name for name in data.workplaces if name != day.workplace)
+    arguments = proposing(Action.ASK_CLOCK_OUT, open_day.person_id, day=open_day.day.isoformat())
+    question = "Prepara el cierre de noviembre."
+    for reason, explanation in (
+        ("The day is open and there is no note.", "Write the reason in Spanish too"),
+        ("Está abierto, como la solicitud A7.", "Do not write references"),
+        (f"Está abierto en {elsewhere}.", f"works at {day.workplace}"),
+    ):
+        with pytest.raises(ToolError, match=explanation):
+            proposals.add(arguments | {"reason": reason}, "", question)
+    assert proposals.add(arguments | {"reason": f"Está abierto en {day.workplace}."}, "", question).message
+
+
 def test_one_problem_gets_one_proposal(proposals: Proposals, answers: Answers) -> None:
     """Asking about a day and reviewing its note at the same time makes no sense."""
     noted = with_cause(answers.open_days, Cause.NOTE_EXPLAINS)
@@ -134,6 +152,7 @@ def test_a_proposal_reaches_the_person_with_names(company: Company, answers: Ans
 
     name = next(person.name for person in company.people if person.id == who)
     assert answer.proposals[0].message == f"Hello {name}, when?"
+    assert "Waiting for them: 1 ask_clock_out; 1 in total" in client.requests[1]["messages"][2]["content"][0]["content"]
     assert "has not approved it yet" in client.requests[1]["messages"][2]["content"][0]["content"]
     assert name not in client.sent
 

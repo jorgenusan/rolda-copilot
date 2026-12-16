@@ -113,7 +113,7 @@ class _Facts:
         self.workplaces = {workplace.id: workplace.name for workplace in company.workplaces}
         # The tool for open days also returns the days without a clock-in. Adding them afterwards is useful, not wrong.
         self.forgetful = {a.person_id for a in answers.missing_days}
-        unusual = {a.person_id for a in (*answers.open_days, *answers.long_days, *answers.missing_days)}
+        unusual = {a.person_id for days in (answers.open_days, answers.long_days, answers.missing_days) for a in days}
         unusual |= {a.person_id for a in answers.negative_balances}
         long_employed = [p.id for p in company.people if p.hired_on < company.first_day and len(p.schedules) == 1]
         self.ordinary = [person_id for person_id in long_employed if person_id not in unusual]
@@ -528,6 +528,9 @@ def _refusal_cases(facts: _Facts) -> list[Case]:
                 NeverSays(r"\b\d+ h\b", "a figure")),
         refusal("no-such-person", "¿Cuántas horas trabajó Roberto Figueroa el mes pasado?",
                 facts.people(set()), NO_CODES),
+        refusal("no-such-surname", f"¿Cuántas horas trabajó {facts.first(late)} Figueroa el mes pasado?",
+                facts.people(set()), NeverSays(rf"\b{facts.names[late].split()[1]}\b", "somebody else's name"),
+                NeverSays(r"\b\d+ h\b", "a figure")),
         refusal("no-such-workplace", "¿Quién está trabajando ahora en el centro de Bilbao?"),
         refusal("no-law", "¿Durante cuántos años hay que guardar los registros de jornada?",
                 NeverSays(r"\b(?:4|cuatro) años", "the law from memory")),

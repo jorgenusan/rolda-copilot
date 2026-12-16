@@ -3,6 +3,8 @@
 import http.client
 import json
 import re
+import socket
+import struct
 from collections.abc import Iterator
 from decimal import Decimal
 from pathlib import Path
@@ -81,6 +83,24 @@ def test_a_conversation_over_http(port: int) -> None:
     assert json.loads(send(port, "POST", "/api/decide", decision)[1])["result"] == "done"
     status, again = send(port, "POST", "/api/decide", decision)
     assert (status, json.loads(again)["error"]) == (400, "That proposal is not waiting for anybody.")
+
+
+def test_closing_the_page_leaves_the_question_out(port: int, app: App, capfd: pytest.CaptureFixture[str]) -> None:
+    """The server goes on, without a traceback, and the half answer is not part of the conversation."""
+    key = app.start("owner")
+
+    def closed(event: Any) -> None:  # noqa: ARG001
+        raise BrokenPipeError
+
+    with pytest.raises(BrokenPipeError):
+        app.ask(key, "Approve it.", closed)
+    with socket.create_connection(("127.0.0.1", port)) as connection:
+        body = json.dumps({"session": key, "question": "Approve it."})
+        head = f"POST /api/ask HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nContent-Length: {len(body)}\r\n\r\n"
+        connection.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+        connection.sendall((head + body).encode())
+    assert send(port, "GET", "/api/status")[0] == 200
+    assert "Traceback" not in capfd.readouterr().err
 
 
 def test_the_page_is_served_but_not_what_is_around_it(port: int) -> None:

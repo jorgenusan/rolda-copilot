@@ -395,7 +395,7 @@ def _today(rng: Random, today: list[WorkingDay], now: datetime) -> tuple[list[Sh
             presence = Presence.LATE
         elif working_day in started:
             breaks = tuple(
-                replace(taken, ended_at=None if taken.ended_at > now else taken.ended_at)
+                replace(taken, ended_at=None if taken.ended_at and taken.ended_at > now else taken.ended_at)
                 for taken in _breaks(rng, working_day)
                 if taken.started_at <= now
             )

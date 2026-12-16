@@ -142,12 +142,17 @@ def test_people_can_be_ordered(company: Company, answers: Answers) -> None:
 def test_the_overview_is_the_recorded_one(company: Company, answers: Answers) -> None:
     """Everyone expected today is in the right group, and those on leave are away."""
     result = run(company, "get_team_overview")
-    assert result["now"] == "Wednesday 2026-12-16 10:40"
+    assert result["now"] == {
+        "Centro": "Wednesday 2026-12-16 10:40",
+        "Puerto": "Wednesday 2026-12-16 10:40",
+        "Las Palmas": "Wednesday 2026-12-16 09:40",
+    }
     groups = {"working": "working", "on_break": "on_break", "late": "late_and_not_clocked_in"}
     for presence in Presence:
         group = result[groups.get(presence, presence)]
         expected = {a.person_id for a in answers.present if a.presence is presence}
         assert group["total"] == len(expected)
+        assert sum(group.get("total_by_workplace", {"": len(expected)}).values()) == len(expected)
         assert {row["person"] for row in group["rows"]} == expected
     assert {(row["person"], row["kind"]) for row in result["away_on_leave"]["rows"]} == {
         (absence.person_id, absence.kind)

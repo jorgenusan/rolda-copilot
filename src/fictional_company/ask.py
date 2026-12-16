@@ -3,6 +3,7 @@
 import argparse
 import os
 from datetime import date
+from decimal import Decimal
 
 from anthropic import Anthropic
 
@@ -24,6 +25,7 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--reference-date", type=date.fromisoformat, default=date(2026, 12, 16))
     parser.add_argument("--model", choices=PRICES, default=os.environ.get("COPILOT_MODEL", DEFAULT_MODEL))
+    parser.add_argument("--max-cost", type=Decimal, default=Decimal(1), help="US dollars after which it stops")
     arguments = parser.parse_args()
 
     company, _ = generate(arguments.seed, arguments.reference_date)
@@ -38,6 +40,9 @@ def main() -> None:
     while question := _read():
         _show(conversation.ask(question), arguments.model)
         _decide(conversation, arguments.manager, data)
+        if conversation.spent_usd >= arguments.max_cost:
+            print(f"The ${arguments.max_cost} for this conversation is spent.")
+            return
 
 
 def _decide(conversation: Conversation, manager: str, data: FictionalTeamData) -> None:

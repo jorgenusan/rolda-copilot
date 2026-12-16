@@ -89,9 +89,9 @@ class Absence:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class TeamOverview:
-    """Where everyone is at one moment."""
+    """Where everyone is at one moment. `now` is the local time at each workplace."""
 
-    now: datetime
+    now: Mapping[str, datetime]
     working: Sequence[Presence]
     on_break: Sequence[Presence]
     late: Sequence[Presence]

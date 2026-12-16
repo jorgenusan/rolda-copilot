@@ -11,6 +11,7 @@ from anthropic.types import ToolParam
 
 from copilot.definitions import ToolError, check_arguments, define
 from copilot.periods import Period
+from copilot.review import objections_to_a_reason
 from copilot.team_data import Absence, AbsenceStatus, DayState, PersonDayDetail, TeamData, UnknownValueError
 
 # One short day means nothing. Several are a habit worth talking about.
@@ -100,12 +101,13 @@ class Proposals:
         self._proposals: list[Proposal] = []
         self._made = 0
 
-    def add(self, arguments: dict[str, Any], seen: str) -> Proposal:
+    def add(self, arguments: dict[str, Any], seen: str, question: str = "") -> Proposal:
         """Check a proposal against the data and keep it.
 
         Args:
             arguments (dict[str, Any]): What the model sent.
             seen (str): Everything the tools have returned and the person has written in the conversation.
+            question (str): What the person wrote last.
 
         Returns:
             Proposal: The proposal, with its number.
@@ -136,6 +138,9 @@ class Proposals:
         if action in ABSENCE_ACTIONS:
             proposal = replace(proposal, absence=self._find_request(proposal))
         self.check(proposal)
+        self._check_workplaces(proposal)
+        if objection := objections_to_a_reason(question, proposal.reason):
+            raise ToolError(objection)
         for other in self._proposals:
             if other.subject == proposal.subject:
                 raise ToolError(f"{other.id} already proposes something for this: {other.action}.")
@@ -209,6 +214,17 @@ class Proposals:
         if not wanted(days[0]):
             raise ToolError(f"{proposal.day.isoformat()} is not {meaning} for {proposal.person}.")
         self._check_message(proposal, days[0])
+
+    def _check_workplaces(self, proposal: Proposal) -> None:
+        """The texts only name workplaces where the person works. The model once moved somebody to another one."""
+        text = f"{proposal.reason} {proposal.message or ''}"
+        named = {name for name in self._data.workplaces if re.search(rf"\b{re.escape(name)}\b", text)}
+        if not named:
+            return
+        days = self._data.person_days(person=proposal.person, period=self._data.history)
+        theirs = {day.workplace for day in days}
+        if theirs and named - theirs:
+            raise ToolError(f"{proposal.person} works at {', '.join(sorted(theirs))}, not at what you wrote.")
 
     def _check_message(self, proposal: Proposal, day: PersonDayDetail) -> None:
         """Only the times on record for that day can be mentioned. Any other, even the scheduled one, is a hint."""

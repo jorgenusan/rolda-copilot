@@ -11,7 +11,7 @@ from copilot.periods import Period
 from evaluation.__main__ import table
 from evaluation.cases import NEVER_SAYS_THEY_CAME, Case, Category, ExpectedCall, build_cases
 from evaluation.checks import Count, Day, Duration, Says
-from evaluation.runner import ask_agent, judge, run, summarize, uses_the_expected_tools
+from evaluation.runner import ask_agent, has_exact_figures, judge, run, summarize, uses_the_expected_tools
 from fictional_company.answers import Answers
 from fictional_company.generator import generate
 from fictional_company.models import Company
@@ -141,6 +141,14 @@ def test_the_metrics_add_up(company: Company) -> None:
         "p95_seconds": 9,
     }
     assert "| Exact figures | 95% | 50.0% |" in table([{"model": "m", "subject": "company 1", "summary": summary}])
+
+
+def test_an_exact_figure_counts_even_if_something_else_is_wrong() -> None:
+    """Each metric measures what its name says. A right figure next to an extra name is a wrong answer, not figure."""
+    case = Case(id="a", category=Category.DATA, question="", checks=(Duration(28_800), Says("ayer", "when")))
+    assert has_exact_figures(case, Answer(text="8 horas")) is True
+    assert judge(case, Answer(text="8 horas")) != []
+    assert has_exact_figures(case, Answer(text="7 horas, ayer")) is False
 
 
 def test_a_conversation_is_judged_by_its_last_answer_and_costs_them_all(company: Company) -> None:

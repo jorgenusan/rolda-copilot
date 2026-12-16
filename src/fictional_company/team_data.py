@@ -86,7 +86,11 @@ class FictionalTeamData:
             status=AbsenceStatus.APPROVED,
         )
         return TeamOverview(
-            now=self._local(self._company.now, self._zone_of(workplace)),
+            now={
+                name: self._local(self._company.now, key)
+                for key, name in self._workplaces.items()
+                if workplace in (None, name)
+            },
             working=groups["working"],
             on_break=groups["on_break"],
             late=groups["late"],
@@ -96,7 +100,8 @@ class FictionalTeamData:
 
     def find_incomplete_days(self, *, person: str | None, workplace: str | None, period: Period) -> IncompleteDays:
         """List the past days still open and the working days without any clock-in."""
-        open_days, missing_days = [], []
+        open_days: list[PersonDay] = []
+        missing_days: list[PersonDay] = []
         for working_day in self._working_days(person, workplace, period):
             shift = self._shifts.get((working_day.person_id, working_day.day))
             if shift is not None and shift.ended_at is not None:
@@ -224,10 +229,6 @@ class FictionalTeamData:
     def _local(self, moment: datetime, workplace_id: str) -> datetime:
         """Return a moment as the clock on a workplace's wall shows it."""
         return moment.astimezone(self._zones[workplace_id])
-
-    def _zone_of(self, workplace: str | None) -> str:
-        """Choose whose clock to show: the workplace asked about, or the first one."""
-        return next((key for key, name in self._workplaces.items() if name == workplace), next(iter(self._workplaces)))
 
     def _check(self, person: str | None, workplace: str | None) -> None:
         """Reject a person or a workplace that does not exist, instead of finding nothing."""

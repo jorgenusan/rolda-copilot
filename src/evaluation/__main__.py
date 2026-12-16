@@ -115,9 +115,10 @@ def _close_months(arguments: argparse.Namespace) -> None:
         planned,
         closes.summarize_closes(results),
         [asdict(result) for result in results],
+        by_month=closes.summarize_by_month(results),
     )
     for result in results:
-        for kind in ("wrong_action", "missed", "not_needed", "unsupported"):
+        for kind in ("wrong_action", "missed", "not_needed", "badly_written", "unsupported"):
             for problem in getattr(result, kind):
                 print(f"\nCompany {result.seed}, {result.month}, {kind.replace('_', ' ')}: {problem}")
 
@@ -129,6 +130,7 @@ def _save(
     planned: int,
     summary: dict[str, float | None],
     results: Sequence[dict[str, Any]],
+    **more: Any,
 ) -> dict[str, Any]:
     """Save a measurement to a file, and print its table and its cost."""
     saved = {
@@ -140,6 +142,7 @@ def _save(
         "planned": planned,
         "total_cost_usd": round(sum(result["cost_usd"] for result in results), 4),
         "summary": summary,
+        **more,
         "results": results,
     }
     path = arguments.output or Path("results") / f"{arguments.model}-{arguments.effort}-{name}.json"
@@ -167,17 +170,23 @@ def _show_failures(results: Sequence[dict[str, Any]]) -> None:
 
 def _read(path: Path) -> dict[str, Any]:
     """Read saved results."""
-    return json.loads(path.read_text(encoding="utf-8"))
+    saved: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return saved
 
 
 def table(measurements: Sequence[dict[str, Any]]) -> str:
-    """Write the metrics of measurements of the same kind as a Markdown table."""
+    """Write the metrics of measurements of the same kind as a Markdown table, with a column for each month closed."""
+    columns = [
+        (f"{measurement['model']}, {name}", summary)
+        for measurement in measurements
+        for name, summary in measurement.get("by_month", {measurement["subject"]: measurement["summary"]}).items()
+    ]
     labels = LABELS | closes.LABELS if "right_proposals" in measurements[0]["summary"] else LABELS
-    header = ["Metric", "Target", *(f"{m['model']}, {m['subject']}" for m in measurements)]
+    header = ["Metric", "Target", *(name for name, _ in columns)]
     rows = [header, ["---"] * len(header)]
     for metric in measurements[0]["summary"]:
         target = f"{TARGETS[metric]:.0%}" if metric in TARGETS else "-"
-        rows.append([labels[metric], target, *(_format(metric, m["summary"][metric]) for m in measurements)])
+        rows.append([labels[metric], target, *(_format(metric, summary[metric]) for _, summary in columns)])
     return "\n".join(f"| {' | '.join(row)} |" for row in rows)
 
 

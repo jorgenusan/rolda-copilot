@@ -1,6 +1,7 @@
 """The tools that read: their definitions, their input and the small JSON they return."""
 
 import json
+from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
 from datetime import date
 from typing import Any
@@ -149,7 +150,7 @@ class Tools:
         """Tell where everyone is right now."""
         overview = self._data.team_overview(workplace=arguments["workplace"])
         return {
-            "now": f"{_day(overview.now.date())} {overview.now:%H:%M}",
+            "now": {name: f"{_day(now.date())} {now:%H:%M}" for name, now in overview.now.items()},
             "working": _presences(overview.working, "started_at"),
             "on_break": _presences(overview.on_break, "on_break_since"),
             "late_and_not_clocked_in": _presences(overview.late, "should_have_started_at"),
@@ -240,10 +241,15 @@ class Tools:
         }
 
 
-def _rows(rows: Iterable[Any]) -> dict[str, Any]:
-    """Return the total and the first rows."""
+def _rows(rows: Iterable[dict[str, Any]]) -> dict[str, Any]:
+    """Return the totals and the first rows. Left to count each workplace, the model got it wrong."""
     rows = list(rows)
-    return {"total": len(rows), "shown": min(len(rows), MAX_ROWS), "rows": rows[:MAX_ROWS]}
+    workplaces = Counter(row["workplace"] for row in rows if "workplace" in row)
+    return (
+        {"total": len(rows)}
+        | ({"total_by_workplace": dict(workplaces)} if len(workplaces) > 1 else {})
+        | {"shown": min(len(rows), MAX_ROWS), "rows": rows[:MAX_ROWS]}
+    )
 
 
 def _presences(presences: Sequence[Presence], meaning: str) -> dict[str, Any]:
