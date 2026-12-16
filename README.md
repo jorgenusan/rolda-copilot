@@ -76,7 +76,7 @@ The details, and why each thing is as it is, are in [DESIGN.md](DESIGN.md).
 
 Code judges every answer against what the generator of the fictional company decided. No model gives marks.
 
-**Questions.** 96 questions, some of them conversations, on 16 December 2026. Haiku answered each one 3 times about two companies that had never been used before. Sonnet answered once, about the two companies used during the development.
+**Questions.** 96 questions, some of them conversations, on 16 December 2026. Haiku answered each one 3 times about two companies that nothing was tuned on. Sonnet answered once, about the two companies used during the development.
 
 | | Target | Haiku 5.5, company 31 | Haiku 5.5, company 32 | Sonnet 5.5, company 1 | Sonnet 5.5, company 4 |
 | --- | --- | --- | --- | --- | --- |
