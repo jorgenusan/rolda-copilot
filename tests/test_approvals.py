@@ -183,7 +183,8 @@ def test_an_answer_that_announces_missing_proposals_is_discarded(data: Fictional
     assert [m["role"] for m in told] == ["user", "system"]
     assert "none recorded so far" in told[-1]["content"]
     assert "He dejado 1 propuesta lista." not in client.sent.replace(told[-1]["content"], "")
-    assert (answer.text, answer.corrected) == ("Ahora sí: 1 propuesta lista.", True)
+    assert answer.text == "Ahora sí: 1 propuesta lista."
+    assert "none recorded so far" in (answer.discarded_because or "")
     assert len(answer.proposals) == 1
 
 

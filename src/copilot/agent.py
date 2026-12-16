@@ -1,6 +1,6 @@
 """The agent's loop: the model asks for tools until it can answer."""
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from enum import StrEnum
@@ -105,7 +105,7 @@ class Answer:
     tool_calls: list[ToolCall] = field(default_factory=list)
     proposals: list[Proposal] = field(default_factory=list)
     requests: int = 0
-    corrected: bool = False
+    discarded_because: str | None = None
     input_tokens: int = 0
     output_tokens: int = 0
     cost_usd: Decimal = Decimal(0)
@@ -215,7 +215,12 @@ class Conversation:
         self._decisions.append(decision)
         return decision
 
-    def ask(self, question: str) -> Answer:
+    @property
+    def names(self) -> Names:
+        """The names and codes of this conversation."""
+        return self._names
+
+    def ask(self, question: str, on_call: Callable[[ToolCall], None] = lambda call: None) -> Answer:
         """Answer the next question.
 
         If there is no proper answer, the question is left out of the conversation, so that half an answer is never
@@ -223,6 +228,7 @@ class Conversation:
 
         Args:
             question (str): What the person wrote, names included.
+            on_call (Callable[[ToolCall], None]): Told about each call as soon as it ends, to show the progress.
 
         Returns:
             Answer: The text with names, the proposals, and what this question took: the calls, the tokens, the cost
@@ -239,7 +245,7 @@ class Conversation:
 
         finished = False
         try:
-            response = self._converse(messages, answer, question)
+            response = self._converse(messages, answer, question, on_call)
             answer.outcome = {"refusal": Outcome.DECLINED, "max_tokens": Outcome.CUT_OFF}.get(
                 response.stop_reason or "", Outcome.ANSWERED
             )
@@ -255,15 +261,17 @@ class Conversation:
             self._told = told
         return answer
 
-    def _converse(self, messages: list[MessageParam], answer: Answer, question: str) -> Message:
+    def _converse(
+        self, messages: list[MessageParam], answer: Answer, question: str, on_call: Callable[[ToolCall], None]
+    ) -> Message:
         """Give the model what it asks for, and make it answer again if the program finds something wrong."""
         while True:
             response = self._request(messages, answer)
             if response.stop_reason == "tool_use":
                 messages.append({"role": "assistant", "content": response.content})
-                messages.append({"role": "user", "content": self._run_tools(response, answer)})
+                messages.append({"role": "user", "content": self._run_tools(response, answer, on_call)})
             elif objections := self._objections(response, answer, question):
-                answer.corrected = True
+                answer.discarded_because = objections
                 _tell(messages, objections)
             else:
                 return response
@@ -277,7 +285,7 @@ class Conversation:
 
     def _objections(self, response: Message, answer: Answer, question: str) -> str | None:
         """Review an answer before anyone reads it. It is discarded once at most."""
-        if answer.corrected or response.stop_reason != "end_turn" or answer.requests >= MAX_REQUESTS:
+        if answer.discarded_because or response.stop_reason != "end_turn" or answer.requests >= MAX_REQUESTS:
             return None
         return objections(question, _text(response), proposals=len(self._pending) + len(self._decisions))
 
@@ -293,7 +301,9 @@ class Conversation:
         answer.cost_usd += cost(self._agent.model, usage)
         return response
 
-    def _run_tools(self, response: Message, answer: Answer) -> list[ToolResultBlockParam]:
+    def _run_tools(
+        self, response: Message, answer: Answer, on_call: Callable[[ToolCall], None]
+    ) -> list[ToolResultBlockParam]:
         """Run every call in a response. Names an employee wrote inside the data are hidden too."""
         results: list[ToolResultBlockParam] = []
         for block in response.content:
@@ -303,7 +313,9 @@ class Conversation:
                 result, failed = self._run(block.name, block.input, answer), False
             except ToolError as error:
                 result, failed = str(error), True
-            answer.tool_calls.append(ToolCall(name=block.name, arguments=block.input, result=result, failed=failed))
+            call = ToolCall(name=block.name, arguments=block.input, result=result, failed=failed)
+            answer.tool_calls.append(call)
+            on_call(call)
             results.append({"type": "tool_result", "tool_use_id": block.id, "content": result, "is_error": failed})
         return results
 
