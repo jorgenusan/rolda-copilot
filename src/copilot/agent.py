@@ -12,7 +12,7 @@ from anthropic.types import Message, MessageParam, ToolResultBlockParam
 from copilot.names import Names
 from copilot.pricing import PRICES, cost
 from copilot.team_data import TeamData
-from copilot.tools import ToolError, Tools
+from copilot.tools import DEFINITIONS, ToolError, Tools
 
 MAX_REQUESTS = 6
 MAX_TOKENS = 8000
@@ -131,7 +131,7 @@ class Agent:
             model=self._model,
             max_tokens=MAX_TOKENS,
             system=self._system,
-            tools=self._tools.definitions,
+            tools=DEFINITIONS,
             tool_choice={"type": "none" if answer.requests == MAX_REQUESTS else "auto"},
             messages=messages,
             output_config={"effort": self._effort},

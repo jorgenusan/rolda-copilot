@@ -1,8 +1,12 @@
-"""What the agent needs from a source of data. Each source implements `TeamData`."""
+"""What the agent needs from a source of data. Each source implements `TeamData`.
+
+In every result, `person` is a code, never a name, and times are the local ones at the workplace.
+"""
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime, time
+from enum import StrEnum
 from typing import Protocol
 
 from copilot.periods import Period
@@ -12,21 +16,107 @@ class UnknownValueError(ValueError):
     """The model asked for a person or a workplace that does not exist."""
 
 
+class AbsenceKind(StrEnum):
+    """Why a person is away."""
+
+    VACATION = "vacation"
+    SICK_LEAVE = "sick_leave"
+
+
+class AbsenceStatus(StrEnum):
+    """Where an absence request stands."""
+
+    APPROVED = "approved"
+    PENDING = "pending"
+    REJECTED = "rejected"
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class OpenDay:
-    """A past day whose shift was never closed. `person` is a code, never a name."""
+    """A past day whose shift was never closed."""
 
     person: str
     workplace: str
     day: date
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Presence:
+    """Someone at a workplace today, and the time that matters: since when, or at what time they are expected."""
+
+    person: str
+    workplace: str
+    at: time
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TeamOverview:
+    """Where everyone is at one moment."""
+
+    now: datetime
+    working: Sequence[Presence]
+    on_break: Sequence[Presence]
+    late: Sequence[Presence]
+    expected_later: Sequence[Presence]
+    away: Sequence[str]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Hours:
+    """Expected and worked time of a person or a workplace."""
+
+    name: str
+    expected_seconds: int
+    worked_seconds: int
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class WorkedDay:
+    """One person's day, with the time that counts as worked."""
+
+    person: str
+    workplace: str
+    day: date
+    worked_seconds: int
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class HoursSummary:
+    """The hours of a period, by person and by workplace, and the days that stand out."""
+
+    people: Sequence[Hours]
+    workplaces: Sequence[Hours]
+    long_days: Sequence[WorkedDay]
+    days_without_clock_in: Sequence[WorkedDay]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Absence:
+    """Whole days away, both ends included."""
+
+    person: str
+    workplaces: Sequence[str]
+    kind: AbsenceKind
+    status: AbsenceStatus
+    first_day: date
+    last_day: date
+    reason: str
+
+
 class TeamData(Protocol):
-    """A team's data, already limited to what the person asking may see."""
+    """A team's data, already limited to what the person asking may see.
+
+    Every method raises `UnknownValueError` if the person or the workplace does not exist.
+    """
 
     @property
     def today(self) -> date:
         """The current day for the team."""
+        ...
+
+    @property
+    def history(self) -> Period:
+        """The past days with records. Today is not in it."""
         ...
 
     @property
@@ -39,10 +129,20 @@ class TeamData(Protocol):
         """The names of the workplaces."""
         ...
 
-    def find_open_days(self, *, person: str | None, workplace: str | None, period: Period | None) -> Sequence[OpenDay]:
-        """List the past days still open, oldest first.
+    def team_overview(self, *, workplace: str | None) -> TeamOverview:
+        """Tell where everyone is right now."""
+        ...
 
-        Raises:
-            UnknownValueError: If the person or the workplace does not exist.
-        """
+    def find_open_days(self, *, person: str | None, workplace: str | None, period: Period) -> Sequence[OpenDay]:
+        """List the past days still open, oldest first."""
+        ...
+
+    def hours_summary(self, *, person: str | None, workplace: str | None, period: Period) -> HoursSummary:
+        """Add up the hours of a period. An open shift counts as no worked time."""
+        ...
+
+    def list_absences(
+        self, *, person: str | None, workplace: str | None, period: Period | None, status: AbsenceStatus | None
+    ) -> Sequence[Absence]:
+        """List the absences with at least one day in the period, by first day."""
         ...

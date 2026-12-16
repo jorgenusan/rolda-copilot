@@ -19,7 +19,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="fictional_company.ask", description=__doc__)
     parser.add_argument("question")
     parser.add_argument("--seed", type=int, default=1)
-    parser.add_argument("--reference-date", type=date.fromisoformat, default=date(2026, 12, 1))
+    parser.add_argument("--reference-date", type=date.fromisoformat, default=date(2026, 12, 16))
     parser.add_argument("--model", choices=PRICES, default=os.environ.get("COPILOT_MODEL", DEFAULT_MODEL))
     arguments = parser.parse_args()
 
