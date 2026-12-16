@@ -48,6 +48,7 @@ function draw({ isNew = false } = {}) {
   if (isNew && last?.type !== "decision") items.at(-1)?.classList.add("new");
   $("events").replaceChildren(...items);
   document.querySelectorAll("#events details").forEach((d, index) => { d.open = open.has(index); });
+  if (isNew && state.run === LIVE.name) $("ask").scrollIntoView({ block: "end" });
 }
 
 /** Plays a recorded run with its waits shortened, unless something else starts meanwhile. */
@@ -164,8 +165,8 @@ $("manager").addEventListener("change", () => {
 });
 
 const runs = await load("runs/index.json");
-const status = await load("api/status").catch(() => null);
-if (status) runs.push(LIVE);
+const isLocal = ["127.0.0.1", "localhost"].includes(location.hostname);
+if (isLocal && (await load("api/status").catch(() => null))) runs.push(LIVE);
 $("runs").append(...runs.map((run) =>
   make("li", {}, make("button", { type: "button", "data-run": run.name, onclick: () => choose(run) }, run.title))));
 await choose(runs.find((run) => `#${run.name}` === location.hash) ?? runs[0]);

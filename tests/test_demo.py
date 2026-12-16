@@ -1,0 +1,148 @@
+"""The demo: what the page receives, and who may talk to the server."""
+
+import http.client
+import json
+import re
+from collections.abc import Iterator
+from decimal import Decimal
+from pathlib import Path
+from threading import Thread
+from typing import Any
+
+import pytest
+from conftest import ScriptedClient, call, message, text
+
+from copilot.team_data import AbsenceStatus
+from demo.record import SCRIPTS
+from demo.server import MAX_SESSIONS, App, BadRequestError, create_server
+from fictional_company.models import Company
+
+HAIKU = "claude-haiku-5-5"
+PAGE = Path(__file__).parents[1] / "docs"
+
+
+def approving(company: Company) -> ScriptedClient:
+    """Build a model that proposes to approve a request, and then says something."""
+    request = next(absence for absence in company.absences if absence.status is AbsenceStatus.PENDING)
+    arguments = {
+        "action": "approve_absence",
+        "person": request.person_id,
+        "day": None,
+        "request": request.id,
+        "reason": "It is pending.",
+        "message": None,
+    }
+    tool_call = {"type": "tool_use", "id": "toolu_1", "name": "propose_action", "input": arguments}
+    replies = [message(call("list_absences"), tool_call, stop_reason="tool_use"), message(text("Ready for you."))]
+    return ScriptedClient(lambda index: replies[min(index, 1)])
+
+
+@pytest.fixture
+def app(company: Company) -> App:
+    """Return an application that may spend a cent."""
+    return App(approving(company), HAIKU, company, max_cost=Decimal("0.01"))
+
+
+@pytest.fixture
+def port(app: App) -> Iterator[int]:
+    """Run the server on a free port."""
+    server = create_server(app, PAGE, port=0)
+    thread = Thread(target=server.serve_forever)
+    thread.start()
+    yield server.server_address[1]
+    server.shutdown()
+    server.server_close()
+    thread.join()
+
+
+def send(port: int, method: str, path: str, body: Any = None, **headers: str) -> tuple[int, bytes]:
+    """Make a request, with the usual headers unless others are given."""
+    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+    content = body if isinstance(body, bytes | None) else json.dumps(body).encode()
+    connection.request(method, path, content, {"Host": f"127.0.0.1:{port}"} | headers)
+    response = connection.getresponse()
+    result = response.status, response.read()
+    connection.close()
+    return result
+
+
+def test_a_conversation_over_http(port: int) -> None:
+    """Start, ask, approve: the events come in order and the proposal is carried out."""
+    _, started = send(port, "POST", "/api/start", {"manager": "owner"})
+    session = json.loads(started)["session"]
+
+    status, lines = send(port, "POST", "/api/ask", {"session": session, "question": "Approve it."})
+    events = [json.loads(line) for line in lines.splitlines()]
+    assert status == 200
+    assert [event["type"] for event in events] == ["question", "call", "call", "answer"]
+    assert events[-1]["proposals"][0]["first_day"]
+
+    decision = {"session": session, "proposal": "P1", "approved": True}
+    assert json.loads(send(port, "POST", "/api/decide", decision)[1])["result"] == "done"
+    status, again = send(port, "POST", "/api/decide", decision)
+    assert (status, json.loads(again)["error"]) == (400, "That proposal is not waiting for anybody.")
+
+
+def test_the_page_is_served_but_not_what_is_around_it(port: int) -> None:
+    """The folder next to it has the key."""
+    assert send(port, "GET", "/")[0] == 200
+    assert send(port, "GET", "/api/status")[0] == 200
+    assert send(port, "GET", "/../.env")[0] == 404
+    assert send(port, "GET", "/%2e%2e/pyproject.toml")[0] == 404
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [{"Origin": "https://example.com"}, {"Host": "example.com"}, {"Origin": "null"}],
+)
+def test_another_site_cannot_spend_the_key(port: int, headers: dict[str, str]) -> None:
+    """Any page open in the same browser can send requests to this machine."""
+    assert send(port, "POST", "/api/start", {"manager": "owner"}, **headers)[0] == 403
+    assert send(port, "GET", "/api/status", **headers)[0] == 403
+
+
+@pytest.mark.parametrize(
+    "body",
+    [b"not json", b"[]", {"manager": "nobody"}, {"manager": ["owner"]}, {}, b"x" * 20_000],
+)
+def test_a_bad_request_is_explained(port: int, body: Any) -> None:
+    """The page shows the reason."""
+    status, content = send(port, "POST", "/api/start", body)
+    assert status == 400
+    assert json.loads(content)["error"]
+
+
+def test_it_stops_when_the_money_is_spent(company: Company) -> None:
+    """The first question costs more than what there is, and there is no second one."""
+    app = App(approving(company), HAIKU, company, max_cost=Decimal("0.0001"))
+    session = app.start("owner")
+    app.ask(session, "Approve it.", lambda event: None)
+    with pytest.raises(BadRequestError, match="money"):
+        app.ask(session, "And now?", lambda event: None)
+
+
+def test_old_conversations_are_forgotten(app: App) -> None:
+    """Otherwise they would pile up in memory."""
+    first = app.start("owner")
+    for _ in range(MAX_SESSIONS):
+        app.start("raquel")
+    with pytest.raises(BadRequestError, match="over"):
+        app.ask(first, "Are you there?", lambda event: None)
+
+
+@pytest.mark.parametrize("name", SCRIPTS)
+def test_the_recorded_runs_show_what_they_say(company: Company, name: str) -> None:
+    """No name in what the model saw, every answer complete, and nothing from the workplace Raquel cannot see."""
+    run = json.loads((PAGE / "runs" / f"{name}.json").read_text(encoding="utf-8"))
+    events = run["events"]
+    sent = json.dumps(
+        [[event["sent"], event.get("arguments")] for event in events if "sent" in event], ensure_ascii=False
+    )
+    names = "|".join(person.name.split()[0] for person in company.people)
+    assert re.findall(rf"\b(?:{names})\b", sent) == []
+    assert {event["outcome"] for event in events if event["type"] == "answer"} == {"answered"}
+    assert [event["text"] for event in events if event["type"] == "question"] == [
+        step.question for step in SCRIPTS[name].steps
+    ]
+    if run["manager"] == "raquel":
+        assert not [event for event in events if event["type"] == "call" and "Las Palmas" in event["text"]]

@@ -41,9 +41,9 @@ class App:
 
     def start(self, manager: object) -> str:
         """Start a conversation and return its key. The oldest one is forgotten when there are too many."""
-        if manager not in MANAGERS:
+        if not isinstance(manager, str) or manager not in MANAGERS:
             raise BadRequestError("Nobody is called that.")
-        session = Session(self._client, self.model, self._company, str(manager))
+        session = Session(self._client, self.model, self._company, manager)
         key = token_urlsafe()
         with self._lock:
             self._sessions[key] = session, Lock()
