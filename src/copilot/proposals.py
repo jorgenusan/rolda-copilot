@@ -11,7 +11,7 @@ from typing import Any
 from anthropic.types import ToolParam
 
 from copilot.definitions import ToolError, check_arguments, define
-from copilot.periods import Period
+from copilot.periods import MONTHS, Period
 from copilot.review import objections_to_a_reason, unknown_people
 from copilot.team_data import Absence, AbsenceStatus, DayState, PersonDayDetail, TeamData, UnknownValueError
 
@@ -214,7 +214,7 @@ class Proposals:
         if proposal.day is not None:
             raise ToolError("talk_about_hours is not about one day: the day must be null.")
         days = self._data.person_days(person=proposal.person, period=self._data.history)
-        by_month = Counter(f"{day.day:%B}" for day in days if day.is_short)
+        by_month = Counter(day.day.month for day in days if day.is_short)
         short_days = by_month.total()
         if short_days < SHORT_DAYS_FOR_A_TALK:
             raise ToolError(
@@ -222,9 +222,11 @@ class Proposals:
                 "the balance is negative because of an open or missing day, that day is the problem."
             )
         # The tool returns the count, and it still wrote 14 for somebody with 13.
-        written = {int(number) for number in _DAYS.findall(f"{proposal.reason} {proposal.message or ''}")}
-        if written - {short_days, *by_month.values()}:
-            counts = ", ".join(f"{month} {number}" for month, number in by_month.items())
+        text = f"{proposal.reason} {proposal.message or ''}"
+        named = [month for month in by_month if re.search(_month(month), text, re.IGNORECASE)]
+        right = {short_days, *(by_month[month] for month in named or by_month)}
+        if {int(number) for number in _DAYS.findall(text)} - right:
+            counts = ", ".join(f"{MONTHS['en'][month - 1]} {number}" for month, number in by_month.items())
             raise ToolError(f"The days that {proposal.person} worked less than scheduled are: {counts}.")
 
     def _check_day(self, proposal: Proposal) -> None:
@@ -273,6 +275,11 @@ _WANTED: dict[Action, tuple[Callable[[PersonDayDetail], bool], str]] = {
         "a day with both a problem and a note",
     ),
 }
+
+
+def _month(month: int) -> str:
+    """Match the name of a month."""
+    return rf"\b(?:{MONTHS['es'][month - 1]}|{MONTHS['en'][month - 1]})\b"
 
 
 def _times(text: str) -> set[str]:

@@ -12,12 +12,12 @@ from statistics import median
 from typing import Any
 
 from copilot.agent import Agent, Answer
-from copilot.periods import Period
+from copilot.periods import MONTHS, Period
 from copilot.proposals import ABSENCE_ACTIONS, SHORT_DAYS_FOR_A_TALK, Action, Proposal
 from copilot.review import language
 from copilot.team_data import AbsenceStatus
 from evaluation.budget import Budget
-from evaluation.checks import MONTHS, durations_in
+from evaluation.checks import durations_in
 from evaluation.fixed_rules import close_with_fixed_rules
 from fictional_company.answers import Answers, Cause
 from fictional_company.models import Company

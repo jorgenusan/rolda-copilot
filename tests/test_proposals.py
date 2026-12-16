@@ -119,7 +119,16 @@ def test_the_count_of_short_days_is_the_one_in_the_data(proposals: Proposals, an
     days = [entry.day for entry in answers.short_days if entry.person_id == who]
     november = sum(day.month == 11 for day in days)
     arguments = proposing(Action.TALK_ABOUT_HOURS, who)
-    for reason in (f"Tiene {november + 40} días cortos.", f"It comes from {november + 40} closed days."):
+    of_another_month = next(
+        sum(day.month == month for day in days)
+        for month in (10, 9, 12)
+        if sum(day.month == month for day in days) not in (november, len(days))
+    )
+    for reason in (
+        f"Tiene {november + 40} días cortos.",
+        f"It comes from {november + 40} closed days.",
+        f"Tiene {of_another_month} días cortos en noviembre.",
+    ):
         with pytest.raises(ToolError, match=f"November {november}"):
             proposals.add(arguments | {"reason": reason}, "")
     right = f"Tiene {november} días cortos en noviembre, {len(days)} días en total y 99 días sin fichar."
