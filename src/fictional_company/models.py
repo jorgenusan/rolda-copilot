@@ -2,22 +2,8 @@
 
 from dataclasses import dataclass
 from datetime import date, datetime, time
-from enum import StrEnum
 
-
-class AbsenceKind(StrEnum):
-    """Why a person is away."""
-
-    VACATION = "vacation"
-    SICK_LEAVE = "sick_leave"
-
-
-class AbsenceStatus(StrEnum):
-    """Where an absence request stands."""
-
-    APPROVED = "approved"
-    PENDING = "pending"
-    REJECTED = "rejected"
+from copilot.team_data import AbsenceKind, AbsenceStatus
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -78,10 +64,10 @@ class Person:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Break:
-    """A break taken during a shift. A paid one counts as worked time."""
+    """A break taken during a shift, without an end while it lasts. A paid one counts as worked time."""
 
     started_at: datetime
-    ended_at: datetime
+    ended_at: datetime | None
     paid: bool
 
 
@@ -112,11 +98,12 @@ class Absence:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Company:
-    """The whole company. Its clock-ins run from `first_day` to the day before `reference_date`."""
+    """The whole company at one moment, `now`. Its history runs from `first_day` to the day before `reference_date`."""
 
     name: str
     first_day: date
     reference_date: date
+    now: datetime
     workplaces: tuple[Workplace, ...]
     holidays: tuple[PublicHoliday, ...]
     people: tuple[Person, ...]

@@ -2,12 +2,14 @@
 
 import subprocess
 import sys
+from dataclasses import replace
 from decimal import Decimal
 
 import pytest
 from conftest import ScriptedClient, call, message, text
 
 from copilot.agent import MAX_REQUESTS, Agent, Outcome
+from copilot.team_data import AbsenceKind
 from fictional_company.answers import Answers
 from fictional_company.models import Company
 from fictional_company.team_data import FictionalTeamData
@@ -39,13 +41,18 @@ def test_a_question_is_answered_with_the_data(company: Company, answers: Answers
 
 
 def test_no_name_is_sent_to_the_model(company: Company) -> None:
-    """Neither in the instructions, the question nor what the tools return."""
+    """Neither in the instructions, the question, what the tools return nor what an employee wrote about a colleague."""
     everyone = ", ".join(person.name for person in company.people)
-    client = scripted(message(call("find_open_days"), stop_reason="tool_use"), message(text("Done.")))
+    first, *rest = company.absences
+    gossip = replace(first, kind=AbsenceKind.VACATION, reason=f"Covering for {company.people[0].name}")
+    company = replace(company, absences=(gossip, *rest))
+    tools = [call("get_team_overview"), call("find_open_days"), call("get_hours_summary"), call("list_absences")]
+    client = scripted(message(*tools, stop_reason="tool_use"), message(text("Done.")))
 
-    Agent(client, HAIKU, FictionalTeamData(company)).ask(f"Open days of {everyone}?")
+    answer = Agent(client, HAIKU, FictionalTeamData(company)).ask(f"What do you know about {everyone}?")
 
-    assert "E40" in client.sent
+    assert [tool_call.failed for tool_call in answer.tool_calls] == [False] * 4
+    assert "Covering for E1" in client.sent
     assert [person.name for person in company.people if person.name.split()[0] in client.sent] == []
 
 
@@ -62,7 +69,7 @@ def test_the_cost_and_the_tokens_add_up(company: Company) -> None:
 @pytest.mark.parametrize(
     ("tool_call", "explanation"),
     [
-        (call("delete_everything"), "The tools are: find_open_days"),
+        (call("delete_everything"), "The tools are: get_team_overview, find_open_days"),
         (call("find_open_days", person="E999"), "There is no person with the code 'E999'"),
         (call("find_open_days", workplace="Vigo"), "They are: Centro, Puerto, Las Palmas"),
         (call("find_open_days", period="last tuesday"), "Invalid period"),

@@ -7,12 +7,14 @@ from collections import Counter
 from datetime import date, datetime, time, timedelta
 from itertools import pairwise
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 
-from fictional_company.answers import Answers
+from copilot.team_data import AbsenceStatus
+from fictional_company.answers import Answers, Presence
 from fictional_company.generator import generate
-from fictional_company.models import AbsenceStatus, Company, Person, ScheduledDay, Shift
+from fictional_company.models import Company, Person, ScheduledDay, Shift
 
 # The histories behind these dates cross the autumn clock change, the spring one and the New Year.
 REFERENCE_DATES = [date(2026, 12, 1), date(2026, 5, 13), date(2027, 1, 31)]
@@ -62,9 +64,14 @@ def worked_seconds(shift: Shift | None) -> int:
     return int((shift.ended_at - shift.started_at).total_seconds() - unpaid)
 
 
+def history(company: Company) -> list[Shift]:
+    """Return the shifts of past days. Today's are still running, which is no anomaly."""
+    return [shift for shift in company.shifts if shift.day < company.reference_date]
+
+
 def measured_hours(company: Company) -> dict[tuple[str, date], tuple[str, int, int]]:
     """Measure the workplace, the expected time and the worked time of every working day."""
-    shifts = {(shift.person_id, shift.day): shift for shift in company.shifts}
+    shifts = {(shift.person_id, shift.day): shift for shift in history(company)}
     hours = {}
     for person in company.people:
         day = company.first_day
@@ -98,11 +105,13 @@ def test_the_anomalies_found_in_the_data_are_exactly_the_recorded_ones(generated
     """None is missing from the answers and none is there by accident."""
     company, answers = generated
     hours = measured_hours(company)
-    clocked = {(shift.person_id, shift.day) for shift in company.shifts}
+    clocked = {(shift.person_id, shift.day) for shift in history(company)}
 
-    open_days = {(s.person_id, s.workplace_id, s.day) for s in company.shifts if s.ended_at is None}
+    open_days = {(s.person_id, s.workplace_id, s.day) for s in history(company) if s.ended_at is None}
     long_days = {
-        (s.person_id, s.workplace_id, s.day, worked_seconds(s)) for s in company.shifts if worked_seconds(s) > 12 * 3600
+        (s.person_id, s.workplace_id, s.day, worked_seconds(s))
+        for s in history(company)
+        if worked_seconds(s) > 12 * 3600
     }
     missing_days = {(person, hours[person, day][0], day) for person, day in hours.keys() - clocked}
     balances: Counter[str] = Counter()
@@ -128,6 +137,29 @@ def test_the_recorded_hours_match_the_clock_ins(generated: tuple[Company, Answer
     assert recorded == measured_hours(company)
 
 
+def test_who_is_in_right_now_matches_the_clock_ins(generated: tuple[Company, Answers]) -> None:
+    """Working, on a break, late or not expected yet: everyone scheduled today is in exactly one group."""
+    company, answers = generated
+    zones = {workplace.id: ZoneInfo(workplace.timezone) for workplace in company.workplaces}
+    running = {shift.person_id: shift for shift in company.shifts if shift.day == company.reference_date}
+    found = set()
+    for person in company.people:
+        scheduled = scheduled_day(company, person, company.reference_date)
+        if scheduled is None:
+            assert person.id not in running
+            continue
+        shift = running.get(person.id)
+        if shift is None:
+            is_late = company.now.astimezone(zones[scheduled.workplace_id]).time() >= scheduled.start
+            presence = "late" if is_late else "expected_later"
+        else:
+            assert shift.ended_at is None
+            assert shift.started_at <= company.now
+            presence = "on_break" if any(b.ended_at is None for b in shift.breaks) else "working"
+        found.add((person.id, scheduled.workplace_id, presence))
+    assert found == {(a.person_id, a.workplace_id, a.presence) for a in answers.present}
+
+
 def test_every_kind_of_anomaly_is_present_and_the_oldest_comes_first(generated: tuple[Company, Answers]) -> None:
     """The evaluation needs all of them, and one person with two open days."""
     _, answers = generated
@@ -147,8 +179,8 @@ def test_nobody_clocks_in_on_a_day_off_or_twice_at_once(generated: tuple[Company
         scheduled = scheduled_day(company, people[shift.person_id], shift.day)
         assert scheduled is not None
         assert scheduled.workplace_id == shift.workplace_id
-        assert company.first_day <= shift.day < company.reference_date
-        moments = [shift.started_at, *(m for b in shift.breaks for m in (b.started_at, b.ended_at))]
+        assert company.first_day <= shift.day <= company.reference_date
+        moments = [shift.started_at, *(m for b in shift.breaks for m in (b.started_at, b.ended_at) if m)]
         moments += [shift.ended_at] if shift.ended_at else []
         assert moments == sorted(moments)
     for person_id in people:
@@ -172,3 +204,13 @@ def test_the_company_has_the_variety_the_questions_need(generated: tuple[Company
 
     next_monday = company.reference_date + timedelta(days=7 - company.reference_date.weekday())
     assert any(a.status == AbsenceStatus.APPROVED and a.first_day == next_monday for a in company.absences)
+    assert any(
+        a.status == AbsenceStatus.APPROVED and a.first_day <= company.reference_date <= a.last_day
+        for a in company.absences
+    )
+
+
+def test_on_a_working_day_there_is_someone_in_every_situation() -> None:
+    """The questions about right now need all four."""
+    _, answers = generate(1, date(2026, 12, 16))
+    assert {a.presence for a in answers.present} == set(Presence)

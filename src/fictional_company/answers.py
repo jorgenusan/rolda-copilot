@@ -2,6 +2,16 @@
 
 from dataclasses import dataclass
 from datetime import date
+from enum import StrEnum
+
+
+class Presence(StrEnum):
+    """Where a person who works today is right now."""
+
+    WORKING = "working"
+    ON_BREAK = "on_break"
+    LATE = "late"
+    EXPECTED_LATER = "expected_later"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -52,11 +62,21 @@ class DayHours:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class PresenceNow:
+    """One person who is expected to work today."""
+
+    person_id: str
+    workplace_id: str
+    presence: Presence
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Answers:
-    """Every anomaly, oldest first, and the hours of every working day."""
+    """Every anomaly, oldest first, the hours of every past working day, and who is in right now."""
 
     open_days: tuple[OpenDay, ...]
     long_days: tuple[LongDay, ...]
     missing_days: tuple[MissingDay, ...]
     negative_balances: tuple[NegativeBalance, ...]
     hours: tuple[DayHours, ...]
+    present: tuple[PresenceNow, ...]

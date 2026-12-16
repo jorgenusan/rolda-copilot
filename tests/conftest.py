@@ -25,7 +25,7 @@ def no_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture(scope="session")
 def generated() -> tuple[Company, Answers]:
     """Return one company and its answers."""
-    return generate(1, date(2026, 12, 1))
+    return generate(1, date(2026, 12, 16))
 
 
 @pytest.fixture(scope="session")
