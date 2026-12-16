@@ -52,6 +52,14 @@ def working_days(
     ]
 
 
+def workplaces_during(person: Person, first_day: date, last_day: date) -> tuple[str, ...]:
+    """List where someone is scheduled on some days, or everywhere they work if they are all days off."""
+    scheduled = [
+        entry.workplace_id for day in days_between(first_day, last_day) for entry in _scheduled_on(person, day)
+    ]
+    return tuple(dict.fromkeys(scheduled or [entry.workplace_id for entry in person.schedules[-1].days]))
+
+
 def expected_seconds(scheduled: ScheduledDay) -> int:
     """Return the scheduled time without the unpaid break."""
     start = timedelta(hours=scheduled.start.hour, minutes=scheduled.start.minute)

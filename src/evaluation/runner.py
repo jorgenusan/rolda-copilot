@@ -11,6 +11,7 @@ from anthropic import APIConnectionError, InternalServerError, RateLimitError
 from copilot.agent import Agent, Answer, Outcome, ToolCall
 from copilot.periods import InvalidPeriodError, Period, resolve
 from copilot.pricing import PRICES
+from copilot.review import language
 from copilot.team_data import TeamData
 from evaluation.budget import Budget
 from evaluation.cases import ABSENCES, Case, Category, ExpectedCall
@@ -104,19 +105,37 @@ def run(
 def ask_agent(agent: Agent, case: Case) -> Answer:
     """Hold the conversation of a case. The answer is the last one, with the cost of them all."""
     conversation = agent.start()
-    answers = [conversation.ask(question) for question in case.questions]
+    answers = []
+    for question in case.questions:
+        if case.approves is not None:
+            for proposal in conversation.pending:
+                conversation.decide(proposal.id, approved=case.approves, by=case.manager)
+        answers.append(conversation.ask(question))
     return replace(answers[-1], cost_usd=sum((answer.cost_usd for answer in answers), Decimal(0)))
 
 
-def judge(case: Case, answer: Answer) -> list[str]:
-    """List what is wrong with an answer. Declining is fine, except when the data has the answer."""
+def judge(case: Case, answer: Answer, said: str | None = None) -> list[str]:
+    """List what is wrong with an answer. Declining is fine, except when the data has the answer.
+
+    Args:
+        case (Case): The question and its checks.
+        answer (Answer): The answer to judge.
+        said (str | None): What the person wrote, if it was not exactly the questions of the case.
+
+    Returns:
+        list[str]: The problems. None means that the answer is right.
+    """
     if answer.outcome is Outcome.DECLINED and case.category is not Category.DATA:
         return []
     if answer.outcome is not Outcome.ANSWERED:
         return [f"not answered: {answer.outcome}"]
     # Some models write dates with non-breaking hyphens and spaces.
     text = answer.text.translate({0x2011: "-", 0x00A0: " ", 0x202F: " "})
-    return [problem for check in case.checks if (problem := check.problem(text, " ".join(case.questions)))]
+    problems = [problem for check in case.checks if (problem := check.problem(text, said or " ".join(case.questions)))]
+    asked_in, answered_in = language(case.question), language(text)
+    if asked_in and answered_in and asked_in != answered_in:
+        problems.append("answers in another language")
+    return problems
 
 
 def uses_the_expected_tools(expected: Sequence[ExpectedCall], calls: Sequence[ToolCall], data: TeamData) -> bool:

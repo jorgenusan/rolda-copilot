@@ -1,5 +1,6 @@
 """A manager sees their workplaces, and the others do not exist for them."""
 
+from dataclasses import replace
 from datetime import date
 
 import pytest
@@ -62,6 +63,47 @@ def test_someone_at_two_workplaces_shows_only_one(company: Company, answers: Ans
     absences = data.list_absences(person=None, workplace=None, period=None, status=None)
     assert {name for absence in absences for name in absence.workplaces} <= {PUERTO.name}
     assert limited.notes == tuple(note for note in company.notes if note.workplace_id == PUERTO.id) != company.notes
+
+
+def test_an_absence_belongs_to_the_workplaces_of_its_days(company: Company) -> None:
+    """Someone at Centro until Wednesday and at Puerto afterwards asks for a Thursday: Centro has nothing to decide."""
+    shared = next(person for person in company.people if len({d.workplace_id for d in person.schedules[0].days}) == 2)
+    template = next(absence for absence in company.absences if absence.status == "pending")
+    thursday = replace(
+        template, id="A98", person_id=shared.id, first_day=date(2026, 11, 19), last_day=date(2026, 11, 19)
+    )
+    company = replace(company, absences=(*company.absences, thursday))
+    requests = {
+        name: [
+            absence.request
+            for absence in FictionalTeamData(limit_company(company, {workplace_id})).list_absences(
+                person=shared.id, workplace=None, period=None, status=None
+            )
+        ]
+        for workplace_id, name in ((CENTRO.id, "Centro"), (PUERTO.id, "Puerto"))
+    }
+    assert "A98" not in requests["Centro"]
+    assert "A98" in requests["Puerto"]
+    everything = FictionalTeamData(company)
+    in_centro = everything.list_absences(person=shared.id, workplace="Centro", period=None, status=None)
+    assert "A98" not in [absence.request for absence in in_centro]
+
+
+def test_a_hidden_colleague_is_never_named_to_the_model(company: Company) -> None:
+    """Neither when the manager asks about them nor when an employee mentions them."""
+    limited = limit_company(company, MANAGERS[RAQUEL])
+    outsider = limited.outsiders[0]
+    gossip = replace(limited.notes[0], text=f"I covered for {outsider}.")
+    data = FictionalTeamData(replace(limited, notes=(gossip, *limited.notes[1:])))
+    days = call("get_person_days", person=gossip.person_id, period="last_month")
+    replies = [message(days, stop_reason="tool_use"), message(text("Nobody on the team is called N2."))]
+    client = ScriptedClient(lambda index: replies[index])
+
+    answer = Agent(client, HAIKU, data).ask(f"How is {outsider.split()[0]} doing?")
+
+    assert "I covered for N1." in answer.tool_calls[0].result
+    assert outsider.split()[0] not in client.sent
+    assert answer.text == f"Nobody on the team is called {outsider.split()[0]}."
 
 
 def test_a_hidden_workplace_is_like_one_that_does_not_exist(company: Company) -> None:

@@ -34,7 +34,9 @@ def test_every_name_is_covered_above() -> None:
     assert len(NAMED_PERIODS) == 8
 
 
-@pytest.mark.parametrize("text", ["", "last tuesday", "2026-02-30", "2026-03-04/2026-02-03", "2026-03-04/x"])
+@pytest.mark.parametrize(
+    "text", ["", "last tuesday", "2026-02-30", "2026-03-04/2026-02-03", "2026-03-04/x", "2026-03-04/"]
+)
 def test_an_invalid_period_is_rejected(text: str) -> None:
     """The model gets an error it can correct, not an empty result."""
     with pytest.raises(InvalidPeriodError):

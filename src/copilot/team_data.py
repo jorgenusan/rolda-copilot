@@ -1,9 +1,9 @@
-"""What the agent needs from a source of data. Each source implements `TeamData`.
+"""What the agent needs from a source of data. Each source implements `Team`: what can be read and what can be done.
 
 In every result, `person` is a code, never a name, and times are the local ones at the workplace.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, time
 from enum import StrEnum
@@ -71,6 +71,23 @@ class Presence:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Absence:
+    """Whole days away, both ends included. `request` identifies it.
+
+    `workplaces` are the ones where the person was expected on those days.
+    """
+
+    request: str
+    person: str
+    workplaces: Sequence[str]
+    kind: AbsenceKind
+    status: AbsenceStatus
+    first_day: date
+    last_day: date
+    reason: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class TeamOverview:
     """Where everyone is at one moment."""
 
@@ -79,7 +96,7 @@ class TeamOverview:
     on_break: Sequence[Presence]
     late: Sequence[Presence]
     expected_later: Sequence[Presence]
-    away: Sequence[str]
+    away: Sequence[Absence]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -136,20 +153,6 @@ class PersonDayDetail:
         return self.worked_seconds >= LONG_DAY_SECONDS
 
 
-@dataclass(frozen=True, slots=True, kw_only=True)
-class Absence:
-    """Whole days away, both ends included. `request` identifies it."""
-
-    request: str
-    person: str
-    workplaces: Sequence[str]
-    kind: AbsenceKind
-    status: AbsenceStatus
-    first_day: date
-    last_day: date
-    reason: str
-
-
 class TeamData(Protocol):
     """A team's data, already limited to what the person asking may see.
 
@@ -169,6 +172,11 @@ class TeamData(Protocol):
     @property
     def names(self) -> Mapping[str, str]:
         """Each person's code and name. The names never reach the model."""
+        ...
+
+    @property
+    def outsiders(self) -> Collection[str]:
+        """Names of people the person asking cannot see. They are only used to keep them away from the model."""
         ...
 
     @property
@@ -196,4 +204,20 @@ class TeamData(Protocol):
         self, *, person: str | None, workplace: str | None, period: Period | None, status: AbsenceStatus | None
     ) -> Sequence[Absence]:
         """List the absences with at least one day in the period, by first day."""
+        ...
+
+
+class Team(TeamData, Protocol):
+    """The data plus the only two things that can be done to it, each after a person approves it."""
+
+    def send_message(self, *, person: str, text: str) -> None:
+        """Send a message to an employee."""
+        ...
+
+    def messages_sent(self, *, person: str) -> Sequence[str]:
+        """List the messages sent to an employee, oldest first."""
+        ...
+
+    def decide_absence(self, *, request: str, status: AbsenceStatus) -> None:
+        """Approve or reject an absence request."""
         ...

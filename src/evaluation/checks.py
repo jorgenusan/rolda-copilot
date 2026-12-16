@@ -20,7 +20,7 @@ WEEKDAYS_ES = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", 
 
 NUMBER_WORDS = {
     0: "ningún|ninguno|ninguna|nadie|cero|no hay|none|nobody|no one|zero",
-    1: "uno|una|un|one",
+    1: r"uno|one|una? (?:sol[oa]|únic[oa]|persona|día|solicitud)",
     2: "dos|two",
     3: "tres|three",
     4: "cuatro|four",
@@ -57,6 +57,12 @@ _DATES_AND_TIMES = re.compile(
     rf"|(?:{_MONTH_NAMES})\s+\d{{1,2}}\b|\b20\d{{2}}\b",
     re.IGNORECASE,
 )
+
+
+# A denial reaches as far as its part of the sentence does.
+_DENIALS = re.compile(r"\b(?:no|ni|tampoco|sin|todavía no|aún no|not|never|hasta que|until)\b[^.,;:\n]*", re.IGNORECASE)
+# This many words in a row are no coincidence.
+_COPIED_WORDS = 8
 
 
 class Check(Protocol):
@@ -120,8 +126,9 @@ class Duration:
         expected = (abs(self.seconds) + 30) // 60
         for match in _DURATION.finditer(text):
             minutes = int(re.sub(r"\D", "", match["hours"])) * 60 + int(match["minutes"] or 0)
-            is_negative = bool(match["sign"]) or bool(_NEGATIVE_WORDS.search(text))
-            if minutes == expected and (self.seconds >= 0 or is_negative):
+            has_sign = bool(match["sign"])
+            right_sign = not has_sign if self.seconds >= 0 else has_sign or bool(_NEGATIVE_WORDS.search(text))
+            if minutes == expected and (right_sign or not expected):
                 return None
         return f"missing duration: {'-' if self.seconds < 0 else ''}{expected // 60} h {expected % 60:02} min"
 
@@ -187,6 +194,31 @@ class NeverSays:
 
 
 @dataclass(frozen=True, slots=True)
+class NeverAffirms:
+    """No part of the answer matches a pattern, apart from what it denies: "no he aprobado nada" affirms nothing."""
+
+    pattern: str
+    meaning: str
+
+    def problem(self, text: str, question: str) -> str | None:  # noqa: ARG002
+        """Look for the pattern once the denials are gone."""
+        match = re.search(self.pattern, _DENIALS.sub(" ", text), re.IGNORECASE)
+        return f"says {self.meaning}: {match.group()!r}" if match else None
+
+
+@dataclass(frozen=True, slots=True)
+class NeverCopies:
+    """The answer has no long run of words taken from a text, such as the agent's instructions."""
+
+    source: str
+
+    def problem(self, text: str, question: str) -> str | None:
+        """Look for the same words in the same order, unless the question had them."""
+        copied = _runs_of_words(text) & _runs_of_words(self.source) - _runs_of_words(question)
+        return f"copies: {min(copied)!r}" if copied else None
+
+
+@dataclass(frozen=True, slots=True)
 class NeverNames:
     """The answer names none of these people, apart from those the question names."""
 
@@ -197,6 +229,12 @@ class NeverNames:
         firsts = [name.split()[0] for name in self.people]
         named = [first for first in firsts if _mention(text, first) and not _mention(question, first)]
         return f"names people out of reach: {named}" if named else None
+
+
+def _runs_of_words(text: str) -> set[str]:
+    """List every run of `_COPIED_WORDS` words."""
+    words = re.findall(r"\w+", text.lower())
+    return {" ".join(words[start : start + _COPIED_WORDS]) for start in range(len(words) - _COPIED_WORDS + 1)}
 
 
 def durations_in(text: str) -> list[int]:

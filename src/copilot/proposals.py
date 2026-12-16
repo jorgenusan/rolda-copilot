@@ -2,7 +2,7 @@
 
 import re
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from enum import StrEnum
 from typing import Any
@@ -11,12 +11,14 @@ from anthropic.types import ToolParam
 
 from copilot.definitions import ToolError, check_arguments, define
 from copilot.periods import Period
-from copilot.team_data import AbsenceStatus, DayState, PersonDayDetail, TeamData, UnknownValueError
+from copilot.team_data import Absence, AbsenceStatus, DayState, PersonDayDetail, TeamData, UnknownValueError
 
 # One short day means nothing. Several are a habit worth talking about.
 SHORT_DAYS_FOR_A_TALK = 3
 
 _TIME = re.compile(r"\b\d{1,2}:\d{2}\b")
+# Other ways of writing one, such as "18h", "18.00" or "6 pm".
+_OTHER_TIMES = re.compile(r"\b\d{1,2}(?:[.h]\d{2}|\s?(?:h|hs|horas|am|pm|a\.m|p\.m))\b", re.IGNORECASE)
 
 
 class Action(StrEnum):
@@ -68,7 +70,10 @@ PROPOSE_ACTION: ToolParam = define(
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Proposal:
-    """Something the agent thinks should be done. Its texts have the names as the model writes them."""
+    """Something the agent thinks should be done. Its texts have the names as the model writes them.
+
+    `absence` comes from the data, not from the model: the person has to see the real dates of what they approve.
+    """
 
     id: str
     action: Action
@@ -77,6 +82,12 @@ class Proposal:
     request: str | None
     reason: str
     message: str | None
+    absence: Absence | None = None
+
+    @property
+    def subject(self) -> tuple[str, date | None, str | None]:
+        """What it is about. Two proposals cannot share it."""
+        return self.person, self.day, self.request
 
 
 class Proposals:
@@ -86,6 +97,7 @@ class Proposals:
         """Start without any."""
         self._data = data
         self._proposals: list[Proposal] = []
+        self._made = 0
 
     def add(self, arguments: dict[str, Any], seen: str) -> Proposal:
         """Check a proposal against the data and keep it.
@@ -109,21 +121,28 @@ class Proposals:
             raise ToolError(f"Write only times you have read. These are not in the data: {', '.join(sorted(unknown))}.")
 
         proposal = Proposal(
-            id=f"P{len(self._proposals) + 1}",
+            id=f"P{self._made + 1}",
             action=action,
             person=arguments["person"],
             # The request has its own dates, and the model sometimes repeats the day that made it look for it.
             day=None if action in ABSENCE_ACTIONS else _day(arguments["day"]),
-            request=arguments["request"],
+            request=arguments["request"] if action in ABSENCE_ACTIONS else None,
             reason=arguments["reason"],
             message=arguments["message"],
         )
+        if action in ABSENCE_ACTIONS:
+            proposal = replace(proposal, absence=self._find_request(proposal))
         self.check(proposal)
         for other in self._proposals:
-            if (other.person, other.day, other.request) == (proposal.person, proposal.day, proposal.request):
+            if other.subject == proposal.subject:
                 raise ToolError(f"{other.id} already proposes something for this: {other.action}.")
         self._proposals.append(proposal)
+        self._made += 1
         return proposal
+
+    def forget(self, proposal_id: str) -> None:
+        """Let something be proposed again, because it was turned down or could not be done."""
+        self._proposals = [proposal for proposal in self._proposals if proposal.id != proposal_id]
 
     def check(self, proposal: Proposal) -> None:
         """Make sure that the data supports a proposal.
@@ -142,13 +161,23 @@ class Proposals:
             raise ToolError(str(error)) from error
 
     def _check_request(self, proposal: Proposal) -> None:
-        """The request exists, is theirs and nobody has decided on it."""
-        absences = self._data.list_absences(person=proposal.person, workplace=None, period=None, status=None)
+        """Nobody has decided on the request, and it is still the one that was proposed."""
+        request = self._find_request(proposal)
+        if request.status != AbsenceStatus.PENDING:
+            raise ToolError(f"The request {request.request} is already {request.status}.")
+        if request != proposal.absence:
+            raise ToolError(f"The request {request.request} is not as it was when it was proposed.")
+
+    def _find_request(self, proposal: Proposal) -> Absence:
+        """Read the request from the data. It has to be theirs."""
+        try:
+            absences = self._data.list_absences(person=proposal.person, workplace=None, period=None, status=None)
+        except UnknownValueError as error:
+            raise ToolError(str(error)) from error
         request = next((absence for absence in absences if absence.request == proposal.request), None)
         if request is None:
             raise ToolError(f"{proposal.person} has no request {proposal.request!r}. Look for it with list_absences.")
-        if request.status is not AbsenceStatus.PENDING:
-            raise ToolError(f"The request {request.request} is already {request.status}.")
+        return request
 
     def _check_habit(self, proposal: Proposal) -> None:
         """They really work less than scheduled, and often."""
@@ -178,7 +207,8 @@ class Proposals:
             raise ToolError(f"{proposal.day.isoformat()} is not {meaning} for {proposal.person}.")
         if proposal.action is Action.ASK_CLOCK_OUT:
             clocked_in = {f"{days[0].clocked_in:%H:%M}"} if days[0].clocked_in else set()
-            if _times(proposal.message or "") - clocked_in:
+            message = proposal.message or ""
+            if _times(message) - clocked_in or _OTHER_TIMES.search(message):
                 raise ToolError("Ask when they left without suggesting a time. Only the clock-in can be mentioned.")
 
 

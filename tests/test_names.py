@@ -27,3 +27,33 @@ def test_names_become_codes(written: str, hidden: str) -> None:
 def test_codes_become_names_without_mixing_e1_and_e10() -> None:
     """A code is only replaced whole."""
     assert TEAM.show("E1, E10 y E2. E99 no.") == "Ana Prieto, Mariana Sol y Iván Robles. E99 no."
+
+
+@pytest.mark.parametrize(
+    ("written", "hidden"),
+    [
+        ("Ana María Prieto López", "E1"),
+        ("Ana Prieto y Ana María", "E1 y E1"),
+        ("Ana Vega López", "E2 López"),
+        ("Ana", "E1 or E2"),
+        ("¿Está clara la nota?", "¿Está clara la nota?"),
+        ("Clara y clara fuentes", "E3 y E3"),
+    ],
+)
+def test_long_names_and_ordinary_words(written: str, hidden: str) -> None:
+    """Spanish names have up to four words, and people use any of them after the first."""
+    team = Names({"E1": "Ana María Prieto López", "E2": "Ana Vega", "E3": "Clara Fuentes"})
+    assert team.hide(written) == hidden
+
+
+def test_outsiders_are_hidden_but_nothing_is_learnt_about_them() -> None:
+    """Asking about Emilio does not bring out his surname. Someone on the team goes before an outsider."""
+    team = Names({"E1": "Ana Prieto"}, outsiders=["Emilio Quintana", "Ana Robles"])
+    hidden = team.hide("¿Y Emilio? ¿Y Emilio Quintana? ¿Y Ana? ¿Y Ana Robles?")
+    assert hidden == "¿Y N2? ¿Y N1? ¿Y E1? ¿Y N3?"
+    assert team.show(hidden) == "¿Y Emilio? ¿Y Emilio Quintana? ¿Y Ana Prieto? ¿Y Ana Robles?"
+
+
+def test_a_team_without_people_hides_nothing() -> None:
+    """A new manager has nobody yet."""
+    assert Names({}).hide("¿Hay alguien?") == Names({}).show("¿Hay alguien?") == "¿Hay alguien?"

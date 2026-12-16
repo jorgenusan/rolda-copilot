@@ -154,7 +154,11 @@ class Tools:
             "on_break": _presences(overview.on_break, "on_break_since"),
             "late_and_not_clocked_in": _presences(overview.late, "should_have_started_at"),
             "expected_later": _presences(overview.expected_later, "expected_at"),
-            "away_on_leave": _rows(overview.away),
+            # With the names alone, the model made up that somebody on vacation was off sick.
+            "away_on_leave": _rows(
+                {"person": absence.person, "kind": absence.kind, "last_day": _day(absence.last_day)}
+                for absence in overview.away
+            ),
         }
 
     def _find_incomplete_days(self, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -290,7 +294,7 @@ def _absences(absences: Sequence[Absence]) -> dict[str, Any]:
             "last_day": _day(absence.last_day),
             "calendar_days": (absence.last_day - absence.first_day).days + 1,
         }
-        | ({} if absence.kind is AbsenceKind.SICK_LEAVE else {"reason_written_by_employee": absence.reason})
+        | ({} if absence.kind == AbsenceKind.SICK_LEAVE else {"reason_written_by_employee": absence.reason})
         for absence in absences
     )
 
