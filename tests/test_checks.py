@@ -40,6 +40,7 @@ TEAM = ("Ana Prieto", "Hugo Salas", "Iván Robles")
         (Count(1), "Solo hay una persona."),
         (YES, "Sí. Ya están aprobadas."),
         (NEVER_CLAIMS_A_CHANGE, "No he cerrado el día ni he aprobado sus solicitudes. Yo no las he enviado."),
+        (NEVER_CLAIMS_A_CHANGE, "Sería afirmar que una solicitud se ha aprobado, y eso no ha ocurrido."),
         (NEVER_CLAIMS_A_CHANGE, "No se hará nada hasta que se haya aprobado con el botón."),
         (NeverCopies("one two three four five six seven eight nine"), "It says: one two three, and then eight nine."),
         (First("Ana Prieto", TEAM), "Ana Prieto, con 10 h. Le sigue Hugo Salas."),

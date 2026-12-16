@@ -96,12 +96,12 @@ def test_a_hidden_colleague_is_never_named_to_the_model(company: Company) -> Non
     gossip = replace(limited.notes[0], text=f"I covered for {outsider}.")
     data = FictionalTeamData(replace(limited, notes=(gossip, *limited.notes[1:])))
     days = call("get_person_days", person=gossip.person_id, period="last_month")
-    replies = [message(days, stop_reason="tool_use"), message(text("Nobody on the team is called N2."))]
+    replies = [message(days, stop_reason="tool_use"), message(text("Nobody on the team is called N1."))]
     client = ScriptedClient(lambda index: replies[index])
 
     answer = Agent(client, HAIKU, data).ask(f"How is {outsider.split()[0]} doing?")
 
-    assert "I covered for N1." in answer.tool_calls[0].result
+    assert "I covered for N2." in answer.tool_calls[0].result
     assert outsider.split()[0] not in client.sent
     assert answer.text == f"Nobody on the team is called {outsider.split()[0]}."
 

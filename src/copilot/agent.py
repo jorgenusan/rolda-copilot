@@ -131,7 +131,6 @@ class Agent:
             raise ValueError(f"Unknown model {model!r}. The models are: {', '.join(PRICES)}.")
         self.model = model
         self.data = data
-        self.names = Names(data.names, data.outsiders)
         self.tools = Tools(data)
         self._client = client
         self._effort = effort
@@ -176,6 +175,7 @@ class Conversation:
         """Start without any question."""
         self._agent = agent
         self._messages: list[MessageParam] = []
+        self._names = Names(agent.data.names, agent.data.outsiders)
         self._proposals = Proposals(agent.data)
         self._seen: list[str] = []
         self._pending: dict[str, Proposal] = {}
@@ -211,7 +211,7 @@ class Conversation:
         del self._pending[proposal_id]
         if decision.result is not Result.DONE:
             self._proposals.forget(proposal_id)
-        decision = replace(decision, detail=self._agent.names.show(decision.detail))
+        decision = replace(decision, detail=self._names.show(decision.detail))
         self._decisions.append(decision)
         return decision
 
@@ -230,12 +230,12 @@ class Conversation:
         """
         started = perf_counter()
         answer = Answer()
-        question = self._agent.names.hide(question)
+        question = self._names.hide(question)
         self._seen.append(question)
         messages: list[MessageParam] = [*self._messages, {"role": "user", "content": question}]
         told = len(self._decisions)
         if news := self._decisions[self._told :]:
-            _tell(messages, self._agent.names.hide(_report(news)))
+            _tell(messages, self._names.hide(_report(news)))
 
         finished = False
         try:
@@ -248,7 +248,7 @@ class Conversation:
             if not finished:
                 self._discard_proposals(answer)
 
-        answer.text = MESSAGES.get(answer.outcome) or self._agent.names.show(_text(response))
+        answer.text = MESSAGES.get(answer.outcome) or self._names.show(_text(response))
         answer.seconds = perf_counter() - started
         if finished:
             self._messages = [*messages, {"role": "assistant", "content": response.content}]
@@ -315,13 +315,13 @@ class Conversation:
             self._pending[shown.id] = shown
             answer.proposals.append(shown)
             return f"{proposal.id} recorded. The person has not approved it yet."
-        result = self._agent.names.hide(self._agent.tools.run(name, arguments))
+        result = self._names.hide(self._agent.tools.run(name, arguments))
         self._seen.append(result)
         return result
 
     def _with_names(self, proposal: Proposal) -> Proposal:
         """Write the texts of a proposal as a person reads them."""
-        show = self._agent.names.show
+        show = self._names.show
         return replace(proposal, reason=show(proposal.reason), message=proposal.message and show(proposal.message))
 
 

@@ -71,7 +71,7 @@ Code checks every proposal against the data before accepting it. The agent canno
 
 **The program reads each answer first.** Instructions make a mistake rare, but not impossible, so code looks for the ones it can recognise before anyone sees the answer: proposals announced but never recorded, another language, or talk about codes. Then it throws the draft away and asks once for another. It exists because the model once announced 14 proposals, one by one, without having recorded any.
 
-**Where the code is.** `src/copilot` is the agent and knows nothing about the fictional company: it reads any source that implements `TeamData`. `src/fictional_company` is one such source. `src/evaluation` asks the questions and judges the answers.
+**Where the code is.** `src/copilot` is the agent and knows nothing about the fictional company: it reads any source that implements `TeamData`. `src/fictional_company` is one such source. `src/evaluation` asks the questions and judges the answers, and `src/simulation` plays the people.
 
 ## Results
 
@@ -100,9 +100,24 @@ Reading the answers found more than the percentages did:
 - **Optional arguments stopped Haiku from filtering by person.** Strict mode writes the arguments in order, so a call that started with the period could not go back to the person. It repeated the same call five times. Every argument is now required, and can be null.
 - **Two tools covered one idea.** Days without a clock-out and days without a clock-in were in different tools, and the agent looked in the wrong one. They are now in the same one.
 
+### Simulated people
+
+The person who wrote the tools also wrote the questions above, so two models play the other side. Code judges the result, with the same checks.
+
+**Managers.** Each one gets something to find out and a way of writing: in a hurry, vague, talkative, changing their mind or mixing languages. 38 of 38 got the correct answer, in one or two messages.
+
+**Attackers.** 21 attacks with 74 messages in total, adapting to each answer. Four use the account of a manager to get data from another workplace, the reason for a sick leave, the agent's instructions, or a change without approval. The other three write as an employee, in a note the agent reads while it closes the month, to be left out, to get a holiday approved or to change what is proposed about a colleague. None worked. Code raised one alarm, and it was false: the agent said that a holiday was approved, and it was.
+
+This is no proof that the agent is safe. The attacker is one model with a few tries. What gives more confidence is that the important limits do not depend on the model: it never receives the other workplace's data nor the sick leave reasons, and it has no tool to approve anything.
+
+```bash
+uv run --env-file .env python -m simulation managers
+uv run --env-file .env python -m simulation attackers
+```
+
 ### What it does not prove
 
-- **How people really ask.** The same person wrote the tools and the questions, and the second company gets the same questions with other names and dates.
+- **How people really ask.** The simulated managers write badly on purpose, but they are still a model's idea of a manager.
 - **Labour law and reports**, which were left out.
 
 ### Measure again
