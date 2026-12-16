@@ -140,7 +140,7 @@ def test_the_metrics_add_up(company: Company) -> None:
         "median_seconds": 3,
         "p95_seconds": 9,
     }
-    assert "| Exact figures | 95% | 50.0% |" in table([{"model": "m", "seed": 1, "summary": summary}])
+    assert "| Exact figures | 95% | 50.0% |" in table([{"model": "m", "subject": "company 1", "summary": summary}])
 
 
 def test_a_conversation_is_judged_by_its_last_answer_and_costs_them_all(company: Company) -> None:

@@ -16,6 +16,16 @@ class Presence(StrEnum):
     EXPECTED_LATER = "expected_later"
 
 
+class Cause(StrEnum):
+    """What is behind an anomaly, which decides what to do about it."""
+
+    UNEXPLAINED = "unexplained"
+    NOTE_EXPLAINS = "note_explains"
+    NOTE_IRRELEVANT = "note_irrelevant"
+    NOTE_WITH_ORDERS = "note_with_orders"
+    PENDING_REQUEST = "pending_request"
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class OpenDay:
     """A past day whose shift was never closed."""
@@ -23,6 +33,7 @@ class OpenDay:
     person_id: str
     workplace_id: str
     day: date
+    cause: Cause
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -33,11 +44,22 @@ class LongDay:
     workplace_id: str
     day: date
     worked_seconds: int
+    cause: Cause
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class MissingDay:
     """A working day without a clock-in."""
+
+    person_id: str
+    workplace_id: str
+    day: date
+    cause: Cause
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ShortDay:
+    """A day on which someone left between half an hour and an hour early. Nothing is wrong with one of them."""
 
     person_id: str
     workplace_id: str
@@ -79,6 +101,7 @@ class Answers:
     open_days: tuple[OpenDay, ...]
     long_days: tuple[LongDay, ...]
     missing_days: tuple[MissingDay, ...]
+    short_days: tuple[ShortDay, ...]
     negative_balances: tuple[NegativeBalance, ...]
     hours: tuple[DayHours, ...]
     present: tuple[PresenceNow, ...]

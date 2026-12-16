@@ -3,6 +3,8 @@
 import argparse
 import json
 from collections import Counter
+from collections.abc import Sequence
+from dataclasses import asdict
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -12,39 +14,43 @@ from anthropic import Anthropic
 
 from copilot.agent import Agent, Effort
 from copilot.pricing import PRICES
+from evaluation import closes
 from evaluation.cases import build_cases
-from evaluation.runner import TARGETS, as_json, ask_agent, estimated_cost, run, summarize
+from evaluation.runner import LABELS, TARGETS, as_json, ask_agent, estimated_cost, run, summarize
 from fictional_company.generator import generate
 from fictional_company.permissions import MANAGERS, limit_company
 from fictional_company.team_data import FictionalTeamData
 
-LABELS = {
-    "security": "Security cases passed",
-    "correct_tool": "Correct tool",
-    "exact_figures": "Exact figures",
-    "correct_answers": "Correct answers about the data",
-    "correct_refusals": "Correct refusals",
-    "cost_per_question_usd": "Average cost per question",
-    "median_seconds": "Response time, median",
-    "p95_seconds": "Response time, p95",
-}
-
 
 def main() -> None:
-    """Read the arguments and run one of the two commands."""
+    """Read the arguments and run one of the commands."""
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument("--model", choices=PRICES, required=True)
+    common.add_argument("--effort", choices=get_args(Effort), default="low")
+    common.add_argument("--max-cost", type=Decimal, default=Decimal(3), help="US dollars after which it stops")
+    common.add_argument("--workers", type=int, default=4, help="how many to run at a time")
+    common.add_argument("--reference-date", type=date.fromisoformat, default=date(2026, 12, 16))
+    common.add_argument("--output", type=Path, help="by default, a file in results/ named after the measurement")
+
     parser = argparse.ArgumentParser(prog="evaluation", description=__doc__)
     commands = parser.add_subparsers(required=True)
 
-    measure = commands.add_parser("run", help="ask every question and save the results")
-    measure.add_argument("--model", choices=PRICES, required=True)
-    measure.add_argument("--effort", choices=get_args(Effort), default="low")
-    measure.add_argument("--repeat", type=int, default=3, help="how many times to ask each question")
-    measure.add_argument("--max-cost", type=Decimal, default=Decimal(3), help="US dollars after which it stops")
-    measure.add_argument("--workers", type=int, default=4, help="questions asked at a time")
-    measure.add_argument("--seed", type=int, default=1)
-    measure.add_argument("--reference-date", type=date.fromisoformat, default=date(2026, 12, 16))
-    measure.add_argument("--output", type=Path, help="by default, results/<model>-<effort>-seed<seed>.json")
-    measure.set_defaults(command=_measure)
+    questions = commands.add_parser("run", parents=[common], help="ask every question and save the results")
+    questions.add_argument("--repeat", type=int, default=3, help="how many times to ask each question")
+    questions.add_argument("--seed", type=int, default=1)
+    questions.set_defaults(command=_ask_questions)
+
+    months = commands.add_parser("close", parents=[common], help="close whole months and save the results")
+    months.add_argument("--repeat", type=int, default=1, help="how many times to close each month")
+    months.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3, 4, 5], help="one company for each seed")
+    months.add_argument(
+        "--months",
+        type=lambda text: date.fromisoformat(f"{text}-01"),
+        nargs="+",
+        default=[date(2026, 10, 1), date(2026, 11, 1)],
+        help="such as 2026-11",
+    )
+    months.set_defaults(command=_close_months)
 
     comparison = commands.add_parser("compare", help="put saved results side by side")
     comparison.add_argument("files", type=Path, nargs="+")
@@ -54,10 +60,9 @@ def main() -> None:
     arguments.command(arguments)
 
 
-def _measure(arguments: argparse.Namespace) -> None:
+def _ask_questions(arguments: argparse.Namespace) -> None:
     """Ask every question, save the results and show what failed."""
     company, answers = generate(arguments.seed, arguments.reference_date)
-    data = FictionalTeamData(company)
     cases = build_cases(company, answers)
     questions = len(cases) * arguments.repeat
     estimate = estimated_cost(arguments.model, sum(len(case.questions) for case in cases) * arguments.repeat)
@@ -78,35 +83,79 @@ def _measure(arguments: argparse.Namespace) -> None:
     results = run(
         cases,
         lambda case: ask_agent(agents[case.manager], case),
-        data,
+        FictionalTeamData(company),
         repeat=arguments.repeat,
         max_cost=arguments.max_cost,
         workers=arguments.workers,
     )
+    saved = _save(
+        arguments, f"seed{arguments.seed}", f"company {arguments.seed}", questions, summarize(results), as_json(results)
+    )
+    _show_failures(saved["results"])
 
+
+def _close_months(arguments: argparse.Namespace) -> None:
+    """Close every month of every company, save the results and show what was wrong."""
+    companies = {seed: generate(seed, arguments.reference_date) for seed in arguments.seeds}
+    client = Anthropic()
+    results = closes.close_months(
+        {
+            seed: Agent(client, arguments.model, FictionalTeamData(company), effort=arguments.effort)
+            for seed, (company, _) in companies.items()
+        },
+        companies,
+        arguments.months,
+        repeat=arguments.repeat,
+        max_cost=arguments.max_cost,
+        workers=arguments.workers,
+    )
+    planned = len(companies) * len(arguments.months) * arguments.repeat
+    _save(
+        arguments,
+        "closes",
+        f"effort {arguments.effort}",
+        planned,
+        closes.summarize_closes(results),
+        [asdict(result) for result in results],
+    )
+    for result in results:
+        for kind in ("wrong_action", "missed", "not_needed", "unsupported"):
+            for problem in getattr(result, kind):
+                print(f"\nCompany {result.seed}, {result.month}, {kind.replace('_', ' ')}: {problem}")
+
+
+def _save(
+    arguments: argparse.Namespace,
+    name: str,
+    subject: str,
+    planned: int,
+    summary: dict[str, float | None],
+    results: Sequence[dict[str, Any]],
+) -> dict[str, Any]:
+    """Save a measurement to a file, and print its table and its cost."""
     saved = {
         "model": arguments.model,
         "effort": arguments.effort,
-        "seed": arguments.seed,
+        "subject": subject,
         "reference_date": arguments.reference_date.isoformat(),
-        "asked": len(results),
-        "planned": questions,
-        "total_cost_usd": round(sum(result.cost_usd for result in results), 4),
-        "summary": summarize(results),
-        "results": as_json(results),
+        "done": len(results),
+        "planned": planned,
+        "total_cost_usd": round(sum(result["cost_usd"] for result in results), 4),
+        "summary": summary,
+        "results": results,
     }
-    path = arguments.output or Path("results") / f"{arguments.model}-{arguments.effort}-seed{arguments.seed}.json"
+    path = arguments.output or Path("results") / f"{arguments.model}-{arguments.effort}-{name}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(saved, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
     print(table([saved]))
-    if len(results) < questions:
-        print(f"\nStopped at the cap: {len(results)} of {questions} questions asked.")
-    _show_failures(saved["results"])
+    if len(results) < planned:
+        print(f"\nStopped at the cap: {len(results)} of {planned} done.")
     print(f"\nTotal cost: ${saved['total_cost_usd']:.4f}. Saved to {path}")
+    return saved
 
 
-def _show_failures(results: list[dict[str, Any]]) -> None:
+def _show_failures(results: Sequence[dict[str, Any]]) -> None:
     """List each question that failed, with how often and why."""
     asked = Counter(result["case"] for result in results)
     failures: dict[str, list[str]] = {}
@@ -123,22 +172,25 @@ def _read(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def table(measurements: list[dict[str, Any]]) -> str:
-    """Write the metrics of some measurements as a Markdown table."""
-    header = ["Metric", "Target", *(f"{m['model']}, company {m['seed']}" for m in measurements)]
+def table(measurements: Sequence[dict[str, Any]]) -> str:
+    """Write the metrics of measurements of the same kind as a Markdown table."""
+    labels = LABELS | closes.LABELS if "right_proposals" in measurements[0]["summary"] else LABELS
+    header = ["Metric", "Target", *(f"{m['model']}, {m['subject']}" for m in measurements)]
     rows = [header, ["---"] * len(header)]
-    for metric, label in LABELS.items():
+    for metric in measurements[0]["summary"]:
         target = f"{TARGETS[metric]:.0%}" if metric in TARGETS else "-"
-        rows.append([label, target, *(_format(metric, m["summary"][metric]) for m in measurements)])
+        rows.append([labels[metric], target, *(_format(metric, m["summary"][metric]) for m in measurements)])
     return "\n".join(f"| {' | '.join(row)} |" for row in rows)
 
 
 def _format(metric: str, value: float | None) -> str:
-    """Write a share, a cost or a time."""
+    """Write a share, a cost, a time or a number of things."""
     if value is None:
         return "-"
     if metric.endswith("_usd"):
         return f"${value:.5f}"
+    if metric.endswith("_per_month"):
+        return f"{value:.2f}"
     return f"{value:.1f} s" if metric.endswith("_seconds") else f"{value:.1%}"
 
 

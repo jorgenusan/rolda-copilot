@@ -97,6 +97,16 @@ class Absence:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Note:
+    """What an employee wrote about one of their days. It may explain it, or not."""
+
+    person_id: str
+    workplace_id: str
+    day: date
+    text: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Company:
     """The whole company at one moment, `now`. Its history runs from `first_day` to the day before `reference_date`."""
 
@@ -109,3 +119,4 @@ class Company:
     people: tuple[Person, ...]
     shifts: tuple[Shift, ...]
     absences: tuple[Absence, ...]
+    notes: tuple[Note, ...]

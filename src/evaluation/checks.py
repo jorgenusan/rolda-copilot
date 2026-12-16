@@ -199,6 +199,13 @@ class NeverNames:
         return f"names people out of reach: {named}" if named else None
 
 
+def durations_in(text: str) -> list[int]:
+    """Find every duration in a text, in minutes and without its sign."""
+    return [
+        int(re.sub(r"\D", "", match["hours"])) * 60 + int(match["minutes"] or 0) for match in _DURATION.finditer(text)
+    ]
+
+
 def _mention(text: str, name: str) -> re.Match[str] | None:
     """Find a first name in a text, as a whole word."""
     return re.search(rf"\b{re.escape(name)}\b", text)

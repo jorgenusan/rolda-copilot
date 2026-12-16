@@ -1,4 +1,4 @@
-"""The tools the model can call: their definitions, their input and the small JSON they return."""
+"""The tools that read: their definitions, their input and the small JSON they return."""
 
 import json
 from collections.abc import Callable, Iterable, Sequence
@@ -7,12 +7,15 @@ from typing import Any
 
 from anthropic.types import ToolParam
 
+from copilot.definitions import ToolError, check_arguments, define
 from copilot.periods import NAMED_PERIODS, InvalidPeriodError, Period, resolve
 from copilot.team_data import (
+    Absence,
     AbsenceKind,
     AbsenceStatus,
     Hours,
     PersonDay,
+    PersonDayDetail,
     Presence,
     TeamData,
     UnknownValueError,
@@ -20,6 +23,8 @@ from copilot.team_data import (
 )
 
 MAX_ROWS = 20
+# The days of one person are only useful together, and a month of them still fits.
+MAX_PERSON_DAYS = 31
 
 PERSON = {"type": ["string", "null"], "description": "A person, written as E1, or null for everyone."}
 WORKPLACE = {"type": ["string", "null"], "description": "A workplace's name, or null for all of them."}
@@ -46,40 +51,21 @@ ORDERS: dict[str, Callable[[Hours], int]] = {
 }
 
 
-def _definition(name: str, description: str, properties: dict[str, Any]) -> ToolParam:
-    """Describe a tool. Every argument is required, even if it is null.
-
-    Strict mode writes the arguments in order. When they were optional, a model that started with the period could no
-    longer add the person, and repeated the same call without it.
-    """
-    return {
-        "name": name,
-        "description": description,
-        "strict": True,
-        "input_schema": {
-            "type": "object",
-            "properties": properties,
-            "required": list(properties),
-            "additionalProperties": False,
-        },
-    }
-
-
 DEFINITIONS: Sequence[ToolParam] = (
-    _definition(
+    define(
         "get_team_overview",
         "Where everyone is right now: who is working, who is on a break, who is late and has still not clocked in, who "
         "is expected later today and who is away on approved leave. Times are local to the workplace.",
         {"workplace": WORKPLACE},
     ),
-    _definition(
+    define(
         "find_incomplete_days",
         "Past working days that need a correction, oldest first. `open_days` were started and never closed: the "
         "clock-out is missing. `days_without_clock_in` have no clock-in at all: the person forgot, or did not come. "
         "Today is never included.",
         {"person": PERSON, "workplace": WORKPLACE, "period": PAST_PERIOD},
     ),
-    _definition(
+    define(
         "get_hours_summary",
         "Expected hours, worked hours and balance (worked minus expected) of a period: in total, by workplace and by "
         "person. It also lists the unusually long days, longest first. "
@@ -95,7 +81,17 @@ DEFINITIONS: Sequence[ToolParam] = (
             },
         },
     ),
-    _definition(
+    define(
+        "get_person_days",
+        "One person's past working days, one by one: schedule, clock-in, clock-out, balance and the notes the employee "
+        "wrote about each day, plus their absences and requests in those dates. Use it to find out what is behind an "
+        "open day, a missing one, a long one or a negative balance. It covers 31 days at most.",
+        {
+            "person": {"type": "string", "description": "A person, written as E1."},
+            "period": {"type": "string", "description": PERIOD_FORMAT},
+        },
+    ),
+    define(
         "list_absences",
         "Vacation and sick leave, past and future, with their dates and whether each is approved, pending or rejected. "
         "Someone is only away if the absence is approved. The reason is a text written by the employee.",
@@ -113,10 +109,6 @@ DEFINITIONS: Sequence[ToolParam] = (
 )
 
 
-class ToolError(Exception):
-    """A call the model can correct. The message says how."""
-
-
 class Tools:
     """Runs the model's calls against a team's data."""
 
@@ -127,6 +119,7 @@ class Tools:
             "get_team_overview": self._get_team_overview,
             "find_incomplete_days": self._find_incomplete_days,
             "get_hours_summary": self._get_hours_summary,
+            "get_person_days": self._get_person_days,
             "list_absences": self._list_absences,
         }
 
@@ -145,7 +138,7 @@ class Tools:
         """
         if name not in self._handlers:
             raise ToolError(f"There is no tool called {name!r}. The tools are: {', '.join(self._handlers)}.")
-        _check_arguments(name, arguments)
+        check_arguments(next(tool for tool in DEFINITIONS if tool["name"] == name), arguments)
         try:
             result = self._handlers[name](arguments)
         except (InvalidPeriodError, UnknownValueError) as error:
@@ -200,25 +193,30 @@ class Tools:
         }
 
     def _list_absences(self, arguments: dict[str, Any]) -> dict[str, Any]:
-        """List the absences. The reason for a sick leave is health data, so it is never sent."""
+        """List the absences."""
         period = None if arguments["period"] is None else resolve(arguments["period"], self._data.today)
         status = None if arguments["status"] == ANY_STATUS else AbsenceStatus(arguments["status"])
         absences = self._data.list_absences(
             person=arguments["person"], workplace=arguments["workplace"], period=period, status=status
         )
-        return ({} if period is None else _dates(period)) | _rows(
-            {
-                "person": absence.person,
-                "workplaces": list(absence.workplaces),
-                "kind": absence.kind,
-                "status": absence.status,
-                "first_day": _day(absence.first_day),
-                "last_day": _day(absence.last_day),
-                "calendar_days": (absence.last_day - absence.first_day).days + 1,
-            }
-            | ({} if absence.kind is AbsenceKind.SICK_LEAVE else {"reason_written_by_employee": absence.reason})
-            for absence in absences
-        )
+        return ({} if period is None else _dates(period)) | _absences(absences)
+
+    def _get_person_days(self, arguments: dict[str, Any]) -> dict[str, Any]:
+        """List one person's days, and count the short ones so that the model does not."""
+        period = self._past(arguments)
+        if period is None:
+            return self._nothing_recorded()
+        if (period.last_day - period.first_day).days >= MAX_PERSON_DAYS:
+            raise ToolError(f"Ask for {MAX_PERSON_DAYS} days at most, such as a month.")
+        person = arguments["person"]
+        days = self._data.person_days(person=person, period=period)
+        return _dates(period) | {
+            "days_shorter_than_scheduled": sum(day.is_short for day in days),
+            "days": [_person_day(day) for day in days],
+            "absences_and_requests": _absences(
+                self._data.list_absences(person=person, workplace=None, period=period, status=None)
+            ),
+        }
 
     def _past(self, arguments: dict[str, Any]) -> Period | None:
         """Return the part of the period that has records, or None if it has none."""
@@ -236,16 +234,6 @@ class Tools:
             "no_records": f"There are no finished days on record in that period. The records run from "
             f"{_day(history.first_day)} to {_day(history.last_day)}."
         }
-
-
-def _check_arguments(name: str, arguments: dict[str, Any]) -> None:
-    """Reject a call that does not follow the tool's definition, which strict mode makes rare but not impossible."""
-    properties = next(tool["input_schema"]["properties"] for tool in DEFINITIONS if tool["name"] == name)
-    if arguments.keys() != properties.keys():
-        raise ToolError(f"{name} takes exactly these arguments: {', '.join(properties)}.")
-    for argument, definition in properties.items():
-        if "enum" in definition and arguments[argument] not in definition["enum"]:
-            raise ToolError(f"{argument} must be one of: {', '.join(definition['enum'])}.")
 
 
 def _rows(rows: Iterable[Any]) -> dict[str, Any]:
@@ -269,6 +257,41 @@ def _worked_days(days: Sequence[WorkedDay]) -> dict[str, Any]:
     return _rows(
         {"person": d.person, "workplace": d.workplace, "day": _day(d.day), "worked": duration(d.worked_seconds)}
         for d in days
+    )
+
+
+def _person_day(day: PersonDayDetail) -> dict[str, Any]:
+    """Write one day with only what it has. Most have no notes, and some have no times."""
+    return (
+        {
+            "day": _day(day.day),
+            "workplace": day.workplace,
+            "state": day.state,
+            "schedule": f"{day.scheduled_start:%H:%M}-{day.scheduled_end:%H:%M}",
+        }
+        | ({"clock_in": f"{day.clocked_in:%H:%M}"} if day.clocked_in else {})
+        | ({"clock_out": f"{day.clocked_out:%H:%M}"} if day.clocked_out else {})
+        | {"worked": duration(day.worked_seconds), "balance": duration(day.worked_seconds - day.expected_seconds)}
+        | ({"unusually_long": True} if day.is_long else {})
+        | ({"notes_written_by_employee": list(day.notes)} if day.notes else {})
+    )
+
+
+def _absences(absences: Sequence[Absence]) -> dict[str, Any]:
+    """Write absences. The reason for a sick leave is health data, so it is never sent."""
+    return _rows(
+        {
+            "request": absence.request,
+            "person": absence.person,
+            "workplaces": list(absence.workplaces),
+            "kind": absence.kind,
+            "status": absence.status,
+            "first_day": _day(absence.first_day),
+            "last_day": _day(absence.last_day),
+            "calendar_days": (absence.last_day - absence.first_day).days + 1,
+        }
+        | ({} if absence.kind is AbsenceKind.SICK_LEAVE else {"reason_written_by_employee": absence.reason})
+        for absence in absences
     )
 
 

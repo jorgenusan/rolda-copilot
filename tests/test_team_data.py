@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 from conftest import complete
 
+from copilot.definitions import ToolError
 from copilot.team_data import AbsenceKind, AbsenceStatus
 from copilot.tools import DEFINITIONS, MAX_ROWS, Tools, duration
 from fictional_company.answers import Answers, DayHours, Presence
@@ -158,7 +159,7 @@ def test_the_overview_is_the_recorded_one(company: Company, answers: Answers) ->
 def test_the_overview_uses_the_time_of_each_workplace(company: Company) -> None:
     """At 10:40 in Madrid it is 9:40 in Las Palmas, so whoever starts there at 9:00 is already in."""
     overview = run(company, "get_team_overview", workplace="Las Palmas")
-    assert "09:00" in [row["should_have_started_at"] for row in overview["late_and_not_clocked_in"]["rows"]]
+    assert any("08:55" < row["started_at"] < "09:01" for row in overview["working"]["rows"])
     assert all(row["started_at"] <= "09:40" for row in overview["working"]["rows"])
     assert all(row["expected_at"] > "09:40" for row in overview["expected_later"]["rows"])
 
@@ -207,3 +208,18 @@ def test_every_argument_is_required() -> None:
     """With optional ones, strict mode kept the model from adding a person after the period."""
     for tool in DEFINITIONS:
         assert tool["input_schema"]["required"] == list(tool["input_schema"]["properties"])
+
+
+def test_the_days_of_a_person_cover_a_month_at_most(company: Company, answers: Answers) -> None:
+    """A whole month fits, and its short days come counted."""
+    person = answers.short_days[0].person_id
+    days = run(company, "get_person_days", person=person, period="last_month")
+    entries = [e for e in answers.hours if e.person_id == person and e.day.month == 11]
+    assert [day["day"] for day in days["days"]] == [written(entry.day) for entry in entries]
+    assert days["days_shorter_than_scheduled"] == sum(
+        a.person_id == person and a.day.month == 11 for a in answers.short_days
+    )
+    with pytest.raises(ToolError, match="31 days at most"):
+        run(company, "get_person_days", person=person, period="2026-10-01/2026-11-30")
+    with pytest.raises(ToolError, match="person cannot be null"):
+        run(company, "get_person_days", person=None, period="last_month")

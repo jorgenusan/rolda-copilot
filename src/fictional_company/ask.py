@@ -30,11 +30,11 @@ def main() -> None:
     conversation = Agent(Anthropic(), arguments.model, data).start()
 
     if arguments.question:
-        _show(conversation.ask(arguments.question), arguments.model)
+        _show(conversation.ask(arguments.question), arguments.model, data)
         return
     print(f"You manage {', '.join(data.workplaces)}. An empty line ends the conversation.")
     while question := _read():
-        _show(conversation.ask(question), arguments.model)
+        _show(conversation.ask(question), arguments.model, data)
 
 
 def _read() -> str:
@@ -45,10 +45,17 @@ def _read() -> str:
         return ""
 
 
-def _show(answer: Answer, model: str) -> None:
-    """Print an answer, the tools it used and what it cost."""
+def _show(answer: Answer, model: str, data: FictionalTeamData) -> None:
+    """Print an answer, what it proposes, the tools it used and what it cost."""
     print(answer.text)
     print()
+    for proposal in answer.proposals:
+        about = " ".join(str(part) for part in (data.names[proposal.person], proposal.day, proposal.request) if part)
+        print(f"  [{proposal.id}] {proposal.action}, {about}: {proposal.reason}")
+        if proposal.message:
+            print(f"       Message: {proposal.message}")
+    if answer.proposals:
+        print()
     for call in answer.tool_calls:
         print(f"  {call.name}({', '.join(f'{name}={value}' for name, value in call.arguments.items())})")
     print(

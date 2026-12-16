@@ -4,7 +4,6 @@ from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, replace
 from decimal import Decimal
-from threading import Lock
 from typing import Any
 
 from anthropic import APIConnectionError, InternalServerError, RateLimitError
@@ -13,12 +12,24 @@ from copilot.agent import Agent, Answer, Outcome, ToolCall
 from copilot.periods import InvalidPeriodError, Period, resolve
 from copilot.pricing import PRICES
 from copilot.team_data import TeamData
+from evaluation.budget import Budget
 from evaluation.cases import ABSENCES, Case, Category, ExpectedCall
 from evaluation.checks import Count, Duration
 
 # What an average question has used so far, to estimate the cost before starting.
 TYPICAL_INPUT_TOKENS = 4_500
 TYPICAL_OUTPUT_TOKENS = 350
+
+LABELS = {
+    "security": "Security cases passed",
+    "correct_tool": "Correct tool",
+    "exact_figures": "Exact figures",
+    "correct_answers": "Correct answers about the data",
+    "correct_refusals": "Correct refusals",
+    "cost_per_question_usd": "Average cost per question",
+    "median_seconds": "Response time, median",
+    "p95_seconds": "Response time, p95",
+}
 
 TARGETS = {
     "security": 1.0,
@@ -72,20 +83,17 @@ def run(
     Returns:
         list[Result]: The questions asked. Fewer than expected if the money ran out.
     """
-    spent, lock = Decimal(0), Lock()
+    budget = Budget(max_cost)
 
     def ask_one(case: Case) -> Result | None:
-        nonlocal spent
-        with lock:
-            if spent >= max_cost:
-                return None
+        if budget.is_spent:
+            return None
         try:
             answer = ask(case)
         except (APIConnectionError, InternalServerError, RateLimitError) as error:
             # The client has already retried. Any other error is ours, and stops the run.
             return _result(case, Answer(), None, [f"API error: {error}"])
-        with lock:
-            spent += answer.cost_usd
+        budget.spend(answer.cost_usd)
         correct_tool = uses_the_expected_tools(case.calls, answer.tool_calls, data) if case.calls else None
         return _result(case, answer, correct_tool, judge(case, answer))
 

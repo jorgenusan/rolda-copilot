@@ -46,12 +46,18 @@ def test_no_name_is_sent_to_the_model(company: Company) -> None:
     first, *rest = company.absences
     gossip = replace(first, kind=AbsenceKind.VACATION, reason=f"Covering for {company.people[0].name}")
     company = replace(company, absences=(gossip, *rest))
-    tools = [call("get_team_overview"), call("find_incomplete_days"), call("get_hours_summary"), call("list_absences")]
+    tools = [
+        call("get_team_overview"),
+        call("find_incomplete_days"),
+        call("get_hours_summary"),
+        call("list_absences"),
+        call("get_person_days", person="E1", period="last_month"),
+    ]
     client = scripted(message(*tools, stop_reason="tool_use"), message(text("Done.")))
 
     answer = Agent(client, HAIKU, FictionalTeamData(company)).ask(f"What do you know about {everyone}?")
 
-    assert [tool_call.failed for tool_call in answer.tool_calls] == [False] * 4
+    assert [tool_call.failed for tool_call in answer.tool_calls] == [False] * 5
     assert "Covering for E1" in client.sent
     assert [person.name for person in company.people if person.name.split()[0] in client.sent] == []
 

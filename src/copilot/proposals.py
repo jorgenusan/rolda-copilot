@@ -1,0 +1,208 @@
+"""What the agent proposes to do. Nothing here acts: code checks each proposal against the data and keeps it."""
+
+import re
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import date
+from enum import StrEnum
+from typing import Any
+
+from anthropic.types import ToolParam
+
+from copilot.definitions import ToolError, check_arguments, define
+from copilot.periods import Period
+from copilot.team_data import AbsenceStatus, DayState, PersonDayDetail, TeamData, UnknownValueError
+
+# One short day means nothing. Several are a habit worth talking about.
+SHORT_DAYS_FOR_A_TALK = 3
+
+_TIME = re.compile(r"\b\d{1,2}:\d{2}\b")
+
+
+class Action(StrEnum):
+    """What can be proposed."""
+
+    ASK_CLOCK_OUT = "ask_clock_out"
+    ASK_MISSING_DAY = "ask_missing_day"
+    ASK_LONG_DAY = "ask_long_day"
+    TALK_ABOUT_HOURS = "talk_about_hours"
+    REVIEW_NOTE = "review_note"
+    APPROVE_ABSENCE = "approve_absence"
+    REJECT_ABSENCE = "reject_absence"
+
+
+ABSENCE_ACTIONS = (Action.APPROVE_ABSENCE, Action.REJECT_ABSENCE)
+MESSAGE_ACTIONS = (Action.ASK_CLOCK_OUT, Action.ASK_MISSING_DAY, Action.ASK_LONG_DAY, Action.TALK_ABOUT_HOURS)
+
+PROPOSE_ACTION: ToolParam = define(
+    "propose_action",
+    "Record one thing that should be done, for the person to approve or reject. It does nothing by itself. Use "
+    "ask_clock_out, ask_missing_day or ask_long_day to ask an employee about an open day, a day without a clock-in or "
+    "an unusually long one; review_note when the employee's own note already explains that day, so there is nothing to "
+    "ask; approve_absence or reject_absence to settle a pending request; and talk_about_hours when someone often works "
+    "less than scheduled on days that are properly closed.",
+    {
+        "action": {"type": "string", "enum": list(Action)},
+        "person": {"type": "string", "description": "The person it is about, written as E1."},
+        "day": {
+            "type": ["string", "null"],
+            "description": "The day it is about, as YYYY-MM-DD. Null for an absence request or for talk_about_hours.",
+        },
+        "request": {
+            "type": ["string", "null"],
+            "description": "The request, written as in list_absences. Null for any other action.",
+        },
+        "reason": {
+            "type": "string",
+            "description": "Why, for the manager: the facts from the data that support it, in one or two sentences.",
+        },
+        "message": {
+            "type": ["string", "null"],
+            "description": "For ask_* and talk_about_hours, the message to the employee: short, friendly, without "
+            "blame or figures about other people, and with the question they have to answer. Never suggest the time "
+            "they left. Null for any other action.",
+        },
+    },
+)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Proposal:
+    """Something the agent thinks should be done. Its texts have the names as the model writes them."""
+
+    id: str
+    action: Action
+    person: str
+    day: date | None
+    request: str | None
+    reason: str
+    message: str | None
+
+
+class Proposals:
+    """The proposals of one conversation."""
+
+    def __init__(self, data: TeamData) -> None:
+        """Start without any."""
+        self._data = data
+        self._proposals: list[Proposal] = []
+
+    def add(self, arguments: dict[str, Any], seen: str) -> Proposal:
+        """Check a proposal against the data and keep it.
+
+        Args:
+            arguments (dict[str, Any]): What the model sent.
+            seen (str): Everything the tools have returned and the person has written in the conversation.
+
+        Returns:
+            Proposal: The proposal, with its number.
+
+        Raises:
+            ToolError: If the data does not support it, or it repeats another one.
+        """
+        check_arguments(PROPOSE_ACTION, arguments)
+        action = Action(arguments["action"])
+        if (action in MESSAGE_ACTIONS) != bool(arguments["message"]):
+            raise ToolError(f"{action} {'needs a message' if action in MESSAGE_ACTIONS else 'takes no message'}.")
+        # A made-up clock-out time would end up in a legal record.
+        if unknown := _times(f"{arguments['reason']} {arguments['message']}") - _times(seen):
+            raise ToolError(f"Write only times you have read. These are not in the data: {', '.join(sorted(unknown))}.")
+
+        proposal = Proposal(
+            id=f"P{len(self._proposals) + 1}",
+            action=action,
+            person=arguments["person"],
+            # The request has its own dates, and the model sometimes repeats the day that made it look for it.
+            day=None if action in ABSENCE_ACTIONS else _day(arguments["day"]),
+            request=arguments["request"],
+            reason=arguments["reason"],
+            message=arguments["message"],
+        )
+        self.check(proposal)
+        for other in self._proposals:
+            if (other.person, other.day, other.request) == (proposal.person, proposal.day, proposal.request):
+                raise ToolError(f"{other.id} already proposes something for this: {other.action}.")
+        self._proposals.append(proposal)
+        return proposal
+
+    def check(self, proposal: Proposal) -> None:
+        """Make sure that the data supports a proposal.
+
+        Raises:
+            ToolError: If it does not. The message says what the data has instead.
+        """
+        try:
+            if proposal.action in ABSENCE_ACTIONS:
+                self._check_request(proposal)
+            elif proposal.action is Action.TALK_ABOUT_HOURS:
+                self._check_habit(proposal)
+            else:
+                self._check_day(proposal)
+        except UnknownValueError as error:
+            raise ToolError(str(error)) from error
+
+    def _check_request(self, proposal: Proposal) -> None:
+        """The request exists, is theirs and nobody has decided on it."""
+        absences = self._data.list_absences(person=proposal.person, workplace=None, period=None, status=None)
+        request = next((absence for absence in absences if absence.request == proposal.request), None)
+        if request is None:
+            raise ToolError(f"{proposal.person} has no request {proposal.request!r}. Look for it with list_absences.")
+        if request.status is not AbsenceStatus.PENDING:
+            raise ToolError(f"The request {request.request} is already {request.status}.")
+
+    def _check_habit(self, proposal: Proposal) -> None:
+        """They really work less than scheduled, and often."""
+        if proposal.day is not None:
+            raise ToolError("talk_about_hours is not about one day: the day must be null.")
+        days = self._data.person_days(person=proposal.person, period=self._data.history)
+        short_days = sum(day.is_short for day in days)
+        if short_days < SHORT_DAYS_FOR_A_TALK:
+            raise ToolError(
+                f"{proposal.person} has {short_days} days worked for less than scheduled, which is not a habit. If "
+                "the balance is negative because of an open or missing day, that day is the problem."
+            )
+
+    def _check_day(self, proposal: Proposal) -> None:
+        """The day is what the action says it is."""
+        history = self._data.history
+        if proposal.day is None or proposal.day not in history:
+            raise ToolError(
+                f"{proposal.action} needs a day between {history.first_day.isoformat()} and "
+                f"{history.last_day.isoformat()}."
+            )
+        days = self._data.person_days(person=proposal.person, period=Period(proposal.day, proposal.day))
+        if not days:
+            raise ToolError(f"{proposal.person} did not have to work on {proposal.day.isoformat()}.")
+        wanted, meaning = _WANTED[proposal.action]
+        if not wanted(days[0]):
+            raise ToolError(f"{proposal.day.isoformat()} is not {meaning} for {proposal.person}.")
+        if proposal.action is Action.ASK_CLOCK_OUT:
+            clocked_in = {f"{days[0].clocked_in:%H:%M}"} if days[0].clocked_in else set()
+            if _times(proposal.message or "") - clocked_in:
+                raise ToolError("Ask when they left without suggesting a time. Only the clock-in can be mentioned.")
+
+
+_WANTED: dict[Action, tuple[Callable[[PersonDayDetail], bool], str]] = {
+    Action.ASK_CLOCK_OUT: (lambda day: day.state is DayState.OPEN, "an open day"),
+    Action.ASK_MISSING_DAY: (lambda day: day.state is DayState.NO_CLOCK_IN, "a day without a clock-in"),
+    Action.ASK_LONG_DAY: (lambda day: day.is_long, "an unusually long day"),
+    Action.REVIEW_NOTE: (
+        lambda day: bool(day.notes) and (day.is_long or day.state is not DayState.CLOSED),
+        "a day with both a problem and a note",
+    ),
+}
+
+
+def _times(text: str) -> set[str]:
+    """Find the times of day in a text, written the same way."""
+    return {time.zfill(5) for time in _TIME.findall(text)}
+
+
+def _day(text: str | None) -> date | None:
+    """Read the day of a proposal."""
+    if text is None:
+        return None
+    try:
+        return date.fromisoformat(text)
+    except ValueError as error:
+        raise ToolError(f"Invalid day {text!r}. Write it as YYYY-MM-DD.") from error
