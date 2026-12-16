@@ -36,6 +36,25 @@ The company has 3 workplaces (one of them in the Canary Islands time zone), 40 p
 - A night shift belongs to the day it starts.
 - An open shift counts as no worked time, so it also lowers that person's balance.
 
+## Ask the agent
+
+Put the API key in `.env` as `ANTHROPIC_API_KEY=...`, and then:
+
+```bash
+uv run --env-file .env python -m fictional_company.ask "Who left Monday 2 November open?"
+```
+
+It prints the answer, the tools used, the tokens, the cost and the time. `--model` or `COPILOT_MODEL` choose the model.
+
+**Names.** The people's names in a question are swapped for codes before anything is sent, and back in the answer. First names and full names are recognised whatever their case or accents. Two limits are accepted:
+
+- A surname on its own is sent as written, because many surnames are everyday words.
+- A name that nobody in the company has is sent as written, because the program cannot tell that it is a name.
+
+**Where the code is.** `src/copilot` is the agent and knows nothing about the fictional company: it reads any source that implements `TeamData`. `src/fictional_company` is one such source.
+
+## Development
+
 Run the checks with `uv run pytest`, `uv run ruff check .` and `uv run ruff format --check .`.
 
 The work is in the [issues](../../issues): one PR per issue, with tests and CI.

@@ -4,7 +4,9 @@ version = "0.1.0"
 description = "PoC of an AI agent that answers questions about clock-ins, hours and absences"
 readme = "README.md"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "anthropic>=2.21.0",
+]
 
 [dependency-groups]
 dev = ["pytest", "ruff"]
@@ -14,10 +16,11 @@ requires = ["uv_build>=0.13.5,<0.14"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
-module-name = ["fictional_company"]
+module-name = ["copilot", "fictional_company"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["tests"]
 
 [tool.ruff]
 line-length = 120
