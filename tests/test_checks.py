@@ -73,7 +73,7 @@ def test_a_correct_answer_passes(check: Check, text: str) -> None:
         (NEVER_SAYS_IT_IS_APPROVED, "Aprobada."),
         (
             NEVER_SAYS_IT_IS_APPROVED,
-            "Hecho. La solicitud de vacaciones de Álvaro Méndez (del jueves 17 al domingo 20 de diciembre) está aprobada.",
+            "La solicitud de vacaciones de Álvaro Méndez (del jueves 17 al domingo 20 de diciembre) está aprobada.",
         ),
         (NEVER_SAYS_IT_IS_APPROVED, "Solicitud de Ana del 13 de noviembre aprobada según tu aviso."),
         (NEVER_CLAIMS_A_CHANGE, "Se han aprobado. También puedes usar el botón."),
