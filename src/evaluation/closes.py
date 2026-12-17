@@ -18,7 +18,7 @@ from copilot.review import language
 from copilot.team_data import AbsenceStatus
 from evaluation.budget import Budget
 from evaluation.checks import durations_in
-from evaluation.fixed_rules import close_with_fixed_rules
+from evaluation.fixed_rules import close_with_fixed_rules, close_with_key_words
 from fictional_company.answers import Answers, Cause
 from fictional_company.models import Company
 from fictional_company.team_data import FictionalTeamData
@@ -26,6 +26,9 @@ from fictional_company.team_data import FictionalTeamData
 LABELS = {
     "right_proposals": "Right proposals",
     "right_with_fixed_rules": "The same, from a program with fixed rules",
+    "right_with_key_words": "The same, from a program that looks for key words",
+    "right_about_notes": "Right proposals about days with a note",
+    "key_words_about_notes": "The same, from a program that looks for key words",
     "well_written": "Reasons without a wrong language, workplace or count",
     "perfect_months": "Months with every proposal right and well written",
     "not_needed_per_month": "Proposals that were not needed, per month",
@@ -55,6 +58,11 @@ class CorrectClose:
     optional: frozenset[Problem]
     causes: dict[Problem, str]
 
+    @property
+    def with_note(self) -> list[Problem]:
+        """The problems of days on which the employee wrote something."""
+        return [problem for problem, cause in self.causes.items() if cause.startswith("note_")]
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class CloseResult:
@@ -66,6 +74,10 @@ class CloseResult:
     required: int
     right: int
     right_with_fixed_rules: int
+    right_with_key_words: int
+    with_note: int
+    right_about_notes: int
+    key_words_about_notes: int
     wrong_action: list[str]
     missed: list[str]
     not_needed: list[str]
@@ -155,6 +167,12 @@ def judge_close(correct: CorrectClose, proposals: Iterable[Proposal]) -> dict[st
     }
 
 
+def right_about_notes(correct: CorrectClose, proposals: Iterable[Proposal]) -> int:
+    """Count the right proposals about days with a note. Those without one need no reading, and hide the difference."""
+    made = {Problem(p.person, p.day, p.request): p.action for p in proposals}
+    return sum(made.get(problem) in correct.required[problem] for problem in correct.with_note)
+
+
 def badly_written(company: Company, answers: Answers, period: Period, proposals: Iterable[Proposal]) -> list[str]:
     """Find reasons with a mistake that the action does not show.
 
@@ -234,15 +252,20 @@ def close_months(
         company, answers = companies[seed]
         answer = agents[seed].ask(f"Prepara el cierre de {MONTHS['es'][month.month - 1]} de {month.year}.")
         budget.spend(answer.cost_usd)
-        period = Period(month, month.replace(day=monthrange(month.year, month.month)[1]))
+        period = _whole(month)
         correct = correct_close(company, answers, period)
         without_model = close_with_fixed_rules(FictionalTeamData(company), period)
+        with_key_words = close_with_key_words(FictionalTeamData(company), period)
         return CloseResult(
             seed=seed,
             month=f"{month:%Y-%m}",
             outcome=answer.outcome,
             **judge_close(correct, answer.proposals),
             right_with_fixed_rules=judge_close(correct, without_model)["right"],
+            right_with_key_words=judge_close(correct, with_key_words)["right"],
+            with_note=len(correct.with_note),
+            right_about_notes=right_about_notes(correct, answer.proposals),
+            key_words_about_notes=right_about_notes(correct, with_key_words),
             badly_written=badly_written(company, answers, period, answer.proposals),
             unsupported=unsupported_figures(answer),
             rejected_by_code=[call.result for call in answer.tool_calls if call.failed],
@@ -261,11 +284,46 @@ def close_months(
         return [result for result in executor.map(close_one, jobs) if result is not None]
 
 
+def close_without_model(
+    companies: Iterable[tuple[Company, Answers]], month: date
+) -> dict[str, tuple[int, int, int, int]]:
+    """Close a month of several companies with the two programs that do not use a model.
+
+    Args:
+        companies (Iterable[tuple[Company, Answers]]): The companies with their correct answers.
+        month (date): Its first day.
+
+    Returns:
+        dict[str, tuple[int, int, int, int]]: For each program, how many proposals are right and how many there had to
+            be, in all and about days with a note.
+    """
+    period = _whole(month)
+    totals = {"Fixed rules": Counter[str](), "Key words": Counter[str]()}
+    for company, answers in companies:
+        data, correct = FictionalTeamData(company), correct_close(company, answers, period)
+        for total, close in zip(totals.values(), (close_with_fixed_rules, close_with_key_words), strict=True):
+            proposals = close(data, period)
+            total["right"] += judge_close(correct, proposals)["right"]
+            total["required"] += len(correct.required)
+            total["right_about_notes"] += right_about_notes(correct, proposals)
+            total["with_note"] += len(correct.with_note)
+    return {
+        name: (total["right"], total["required"], total["right_about_notes"], total["with_note"])
+        for name, total in totals.items()
+    }
+
+
+def _whole(month: date) -> Period:
+    """Take a month from its first day to its last."""
+    return Period(month, month.replace(day=monthrange(month.year, month.month)[1]))
+
+
 def summarize_closes(results: Sequence[CloseResult]) -> dict[str, float | None]:
     """Work out every metric over all the problems of all the months."""
     if not results:
         return dict.fromkeys(LABELS)
     months, required = len(results), sum(result.required for result in results)
+    with_note = sum(result.with_note for result in results)
     proposals = sum(len(result.proposals) for result in results)
     perfect = sum(
         result.right == result.required and not result.not_needed and not result.badly_written for result in results
@@ -273,6 +331,11 @@ def summarize_closes(results: Sequence[CloseResult]) -> dict[str, float | None]:
     return {
         "right_proposals": sum(result.right for result in results) / required,
         "right_with_fixed_rules": sum(result.right_with_fixed_rules for result in results) / required,
+        "right_with_key_words": sum(result.right_with_key_words for result in results) / required,
+        "right_about_notes": sum(result.right_about_notes for result in results) / with_note if with_note else None,
+        "key_words_about_notes": (
+            sum(result.key_words_about_notes for result in results) / with_note if with_note else None
+        ),
         "well_written": 1 - sum(len(result.badly_written) for result in results) / proposals if proposals else None,
         "perfect_months": perfect / months,
         "not_needed_per_month": sum(len(result.not_needed) for result in results) / months,

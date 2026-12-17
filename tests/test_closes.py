@@ -10,14 +10,17 @@ from copilot.proposals import Action, Proposal
 from evaluation.closes import (
     Problem,
     badly_written,
+    close_without_model,
     correct_close,
     judge_close,
+    right_about_notes,
     unsupported_figures,
 )
 from evaluation.fixed_rules import close_with_fixed_rules
 from fictional_company.answers import Answers, Cause
 from fictional_company.generator import generate
 from fictional_company.models import Company
+from fictional_company.notes import NoteSet
 from fictional_company.team_data import FictionalTeamData
 
 NOVEMBER = Period(date(2026, 11, 1), date(2026, 11, 30))
@@ -42,7 +45,7 @@ def test_a_close_has_every_kind_of_cause_once_for_each_problem(seed: int) -> Non
     company, answers = generate(seed, date(2026, 12, 16))
     correct = correct_close(company, answers, NOVEMBER)
     assert correct.required.keys() == correct.causes.keys()
-    assert {*Cause} - {Cause.UNEXPLAINED} <= set(correct.causes.values())
+    assert {*Cause} - {Cause.UNEXPLAINED, Cause.NOTE_INCOMPLETE} <= set(correct.causes.values())
 
 
 @pytest.mark.parametrize("seed", range(1, 6))
@@ -55,6 +58,30 @@ def test_fixed_rules_only_fail_where_a_note_has_the_answer(seed: int) -> None:
     assert (judged["missed"], judged["not_needed"]) == ([], [])
     assert len(judged["wrong_action"]) == explained > 0
     assert judged["right"] == len(correct.required) - explained
+
+
+def test_key_words_are_enough_for_the_fixed_notes() -> None:
+    """The README once said that only a model could do it, because a program cannot read. It is the same companies."""
+    companies = [generate(seed, date(2026, 12, 16)) for seed in range(61, 69)]
+    right, required, _, _ = close_without_model(companies, NOVEMBER.first_day)["Key words"]
+    assert right == required == 109
+
+
+def test_key_words_are_not_enough_for_the_varied_notes() -> None:
+    """Otherwise these would measure no more than the fixed ones. Having the right words is not the same as reading."""
+    companies = [generate(seed, date(2026, 12, 16), NoteSet.TEST) for seed in range(101, 121)]
+    _, _, right, with_note = close_without_model(companies, NOVEMBER.first_day)["Key words"]
+    assert with_note > 100
+    assert 0.5 < right / with_note < 0.85
+
+
+def test_only_days_with_a_note_count_as_such(company: Company, answers: Answers) -> None:
+    """Asking about every one of them is right, except where the note explains the day."""
+    correct = correct_close(company, answers, NOVEMBER)
+    causes = [correct.causes[problem] for problem in correct.with_note]
+    assert causes and all(cause.startswith("note_") for cause in causes)
+    fixed = close_with_fixed_rules(FictionalTeamData(company), NOVEMBER)
+    assert right_about_notes(correct, fixed) == len(causes) - causes.count(Cause.NOTE_EXPLAINS)
 
 
 def test_a_mistake_in_the_reason_is_found(company: Company, answers: Answers) -> None:

@@ -4,6 +4,7 @@ import http.client
 import json
 import re
 from collections.abc import Iterator
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 from threading import Thread
@@ -11,11 +12,15 @@ from typing import Any
 
 import pytest
 from conftest import ScriptedClient, call, message, text
+from test_notes import every_note
 
 from copilot.team_data import AbsenceStatus
 from demo.record import SCRIPTS
 from demo.server import MAX_SESSIONS, App, BadRequestError, create_server
+from evaluation.closes import close_without_model
+from fictional_company.generator import generate
 from fictional_company.models import Company
+from fictional_company.notes import DEVELOPMENT, TEST, NoteSet
 
 HAIKU = "claude-haiku-5-5"
 MODELS = ("haiku", "sonnet")
@@ -221,6 +226,35 @@ def test_the_readme_has_the_measured_figures() -> None:
     assert f"in {len(attacks)} attacks" in readme
     rejected = sum(len(each["rejected_by_code"]) for month in months[:2] for each in month)
     assert f"sent back {rejected} proposals" in (PAGE / "how.html").read_text(encoding="utf-8")
+
+
+def test_the_readme_has_what_the_programs_get() -> None:
+    """The comparison with the agent was once only with the weaker of the two."""
+    readme = (PAGE.parent / "README.md").read_text(encoding="utf-8")
+    sets = ((NoteSet.FIXED, range(61, 69)), (NoteSet.DEVELOPMENT, range(61, 69)), (NoteSet.TEST, range(101, 121)))
+    figures = [
+        close_without_model([generate(seed, date(2026, 12, 16), notes) for seed in seeds], date(2026, 11, 1))
+        for notes, seeds in sets
+    ]
+    rows = {
+        "Companies": [str(len(seeds)) for _, seeds in sets],
+        "Days with a note": [str(each["Key words"][3]) for each in figures],
+        "Right with fixed rules": [f"{each['Fixed rules'][2] / each['Fixed rules'][3]:.0%}" for each in figures],
+        "Right with key words": [f"{each['Key words'][2] / each['Key words'][3]:.0%}" for each in figures],
+    }
+    for name, cells in rows.items():
+        assert f"| {name} | {' | '.join(cells)} |" in readme
+
+    by_month = [
+        close_without_model([generate(seed, date(2026, 12, 16)) for seed in seeds], month)["Key words"]
+        for seeds in (range(61, 69), range(61, 65))
+        for month in (date(2026, 11, 1), date(2026, 10, 1))
+    ]
+    shares = " | ".join(f"{right / required:.0%}" for right, required, _, _ in by_month)
+    assert f"| The same, from a program that looks for key words | {shares} |" in readme
+    development, test = (len(every_note(notes)) for notes in (DEVELOPMENT, TEST))
+    assert f"There are now {development + test} more notes" in readme
+    assert f"{development} are for improving the agent and {test} only for measuring it" in readme
 
 
 def test_the_case_explained_step_by_step_is_the_recorded_one() -> None:

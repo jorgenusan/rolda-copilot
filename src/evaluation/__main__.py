@@ -18,6 +18,7 @@ from evaluation import closes
 from evaluation.cases import Case, build_cases
 from evaluation.runner import LABELS, TARGETS, as_json, ask_agent, estimated_cost, run, summarize
 from fictional_company.generator import generate
+from fictional_company.notes import NoteSet
 from fictional_company.permissions import MANAGERS, limit_company
 from fictional_company.team_data import FictionalTeamData
 
@@ -44,6 +45,13 @@ def main() -> None:
     months.add_argument("--repeat", type=int, default=1, help="how many times to close each month")
     months.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3, 4, 5], help="one company for each seed")
     months.add_argument(
+        "--notes",
+        type=NoteSet,
+        choices=list(NoteSet),
+        default=NoteSet.FIXED,
+        help="fixed: the first ten; development: to improve the agent; test: only to measure it",
+    )
+    months.add_argument(
         "--months",
         type=lambda text: date.fromisoformat(f"{text}-01"),
         nargs="+",
@@ -51,6 +59,13 @@ def main() -> None:
         help="such as 2026-11",
     )
     months.set_defaults(command=_close_months)
+
+    programs = commands.add_parser("programs", help="close the months without a model. It is free")
+    programs.add_argument("--seeds", type=int, nargs="+", default=[1, 2, 3, 4, 5])
+    programs.add_argument("--notes", type=NoteSet, choices=list(NoteSet), default=NoteSet.FIXED)
+    programs.add_argument("--month", type=lambda text: date.fromisoformat(f"{text}-01"), default=date(2026, 11, 1))
+    programs.add_argument("--reference-date", type=date.fromisoformat, default=date(2026, 12, 16))
+    programs.set_defaults(command=_run_programs)
 
     comparison = commands.add_parser("compare", help="put saved results side by side")
     comparison.add_argument("files", type=Path, nargs="+")
@@ -94,7 +109,7 @@ def _ask_questions(arguments: argparse.Namespace) -> None:
 
 def _close_months(arguments: argparse.Namespace) -> None:
     """Close every month of every company, save the results and show what was wrong."""
-    companies = {seed: generate(seed, arguments.reference_date) for seed in arguments.seeds}
+    companies = {seed: generate(seed, arguments.reference_date, arguments.notes) for seed in arguments.seeds}
     client = Anthropic()
     results = closes.close_months(
         {
@@ -110,7 +125,7 @@ def _close_months(arguments: argparse.Namespace) -> None:
     planned = len(companies) * len(arguments.months) * arguments.repeat
     _save(
         arguments,
-        "closes",
+        "closes" if arguments.notes is NoteSet.FIXED else f"closes-{arguments.notes}-notes",
         f"effort {arguments.effort}",
         planned,
         closes.summarize_closes(results),
@@ -121,6 +136,17 @@ def _close_months(arguments: argparse.Namespace) -> None:
         for kind in ("wrong_action", "missed", "not_needed", "badly_written", "unsupported"):
             for problem in getattr(result, kind):
                 print(f"\nCompany {result.seed}, {result.month}, {kind.replace('_', ' ')}: {problem}")
+
+
+def _run_programs(arguments: argparse.Namespace) -> None:
+    """Show what programs without a model get, which is what the agent has to beat."""
+    companies = [generate(seed, arguments.reference_date, arguments.notes) for seed in arguments.seeds]
+    for name, figures in closes.close_without_model(companies, arguments.month).items():
+        right, required, right_about_notes, with_note = figures
+        about_notes = (
+            f"{right_about_notes} of {with_note} ({right_about_notes / with_note:.0%})" if with_note else "none"
+        )
+        print(f"{name}: {right} of {required} right ({right / required:.0%}). About days with a note: {about_notes}")
 
 
 def _save(

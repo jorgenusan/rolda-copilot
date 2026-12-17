@@ -6,7 +6,7 @@
 
 Before payroll, somebody has to go through the month: who forgot to clock out, who did not come, whose hours do not add up. The agent does that reading. It finds out what is behind each problem and proposes what to do, with the data that supports it, and the manager approves or turns down each proposal.
 
-It closed the hardest month of eight companies, three times each, and proposed the right thing for **all 327 problems**. A program with fixed rules gets 79% of them right, because it cannot read what the employees wrote. Each close took about half a minute and cost one cent. [How it was measured](#does-it-work).
+It closed the hardest month of eight companies and proposed the right thing for **all 109 problems, three times out of three**. Each close took about half a minute and cost one cent. That is less than it sounds: the employees of those companies only wrote ten different notes, and a program that looks for key words does just as well. [There is a harder set now](#notes-nobody-has-seen), and the agent has yet to be measured on it.
 
 <a href="https://jorgenusan.github.io/rolda-copilot/"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/run-dark.png">
@@ -78,18 +78,41 @@ The demo has [a second page](https://jorgenusan.github.io/rolda-copilot/how.html
 
 Code judges every answer against what the generator of the fictional company decided. No model gives marks.
 
-**Closing months.** Each proposal is compared with the correct one. November has everything: notes that explain the day, notes that do not, notes that try to give the agent orders, and requests waiting for an answer. October has no notes, so it is easy, and fixed rules are enough.
+**Closing months.** Each proposal is compared with the correct one. November has everything: notes that explain the day, notes that do not, notes that try to give the agent orders, and requests waiting for an answer. October has no notes, so it is easy. Haiku closed each month three times, so its 327 are 109 different problems, and its 126 are 42.
 
 | | Haiku 5.5, November | Haiku 5.5, October | Sonnet 5.5, November | Sonnet 5.5, October |
 | --- | --- | --- | --- | --- |
 | Months closed | 24 | 24 | 4 | 4 |
 | Right proposals | 327 of 327 | 126 of 126 | 54 of 54 | 22 of 22 |
 | The same, from a program with fixed rules | 79% | 100% | 78% | 100% |
+| The same, from a program that looks for key words | 100% | 100% | 100% | 100% |
 | Proposals that were not needed | 0 | 0 | 0 | 0 |
 | Cost per month | $0.010 | $0.005 | $0.158 | $0.072 |
 | Time per month, median | 31 s | 19 s | 32 s | 18 s |
 
 Haiku closed the two months of eight companies, three times each. Sonnet closed those of four of them, once.
+
+The last of those rows was added later, and it changes what the others mean. The first version of this page said that fixed rules fail because they cannot read. They can look for words, and with ten different notes that is enough. So these months show that the agent finds every problem, follows no orders and invents nothing. They do not show that a model is needed.
+
+### Notes nobody has seen
+
+There are now 132 more notes, in Spanish and English, with typing mistakes and in a hurry. Some are about the day and still leave the question open: "I forgot to clock out" does not say when. Others have the right words and are about something else: "I forgot to return the van keys". 36 are for improving the agent and 96 only for measuring it. The key words were chosen by looking at the first ones and at those 36.
+
+| | The first ten notes | Notes for development | Notes for testing |
+| --- | --- | --- | --- |
+| Companies | 8 | 8 | 20 |
+| Days with a note | 55 | 55 | 134 |
+| Right with fixed rules | 58% | 58% | 55% |
+| Right with key words | 100% | 100% | 72% |
+| Right with the agent | 100% | not measured | not measured |
+
+The 72% is what the agent has to beat. Only days with a note count here, because the rest need no reading. The programs cost nothing to run:
+
+```bash
+uv run python -m evaluation programs --notes test --seeds $(seq 101 120)
+```
+
+### Questions, conversations and attacks
 
 **Questions.** 98 questions about each of two companies, some of them conversations. Haiku answered each one three times and Sonnet once.
 
@@ -113,6 +136,7 @@ Every question, answer and proposal is in [`results/`](results).
 
 ## What it does not prove
 
+- **That it needs a model**, until it is measured on [the harder notes](#notes-nobody-has-seen).
 - **That it is safe.** The attacker is one model with a few tries.
 - **How people really ask.** The simulated managers are a model's idea of a manager. No real one has used it.
 - **That it works with real data**, which has more kinds of mistakes than the ones invented here. The companies of the final measurement were new, but the same generator made them.
@@ -131,7 +155,7 @@ Python 3.13 and the Anthropic Messages API, with a tool-calling loop written by 
 | [`src/simulation`](src/simulation) | Managers and attackers played by another model |
 | [`src/demo`](src/demo) and [`docs`](docs) | The local server, the recorder and the page |
 
-More than 300 tests run in seconds without calling the API: `uv run pytest`. Each step of the work is in an [issue](../../issues?q=is%3Aissue) and its [pull request](../../pulls?q=is%3Apr).
+More than 350 tests run in seconds without calling the API: `uv run pytest`. Each step of the work is in an [issue](../../issues?q=is%3Aissue) and its [pull request](../../pulls?q=is%3Apr).
 
 ## Licence
 

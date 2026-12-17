@@ -84,7 +84,18 @@ uv run python -m fictional_company --seed 1 --reference-date 2026-12-16
 
 Checks read the text as a person would, in Spanish or in English: who is named, a duration to the minute, a date however it is written. They are tested with correct and wrong answers, because a check that always passes measures nothing. One test makes sure that "sorry, there is a technical problem" passes no question about the data.
 
-A close is judged by its proposals: the right action for each problem, the language of each reason and the workplace it names. `fixed_rules.py` closes the same months without a model, with one fixed action for each kind of problem. It finds every problem and only fails where an employee's note already has the answer, so the difference with the agent is what reading the notes is worth.
+A close is judged by its proposals: the right action for each problem, the language of each reason and the workplace it names. `fixed_rules.py` closes the same months without a model, in two ways. The first has one fixed action for each kind of problem. It finds every problem and only fails where an employee's note already has the answer. The second also looks for key words in the notes, and is the one to beat: the difference with the agent is what reading is worth.
+
+**The notes.** The first companies had ten different notes, the same ones during the development and in the final measurement. The comparison was with the first program only, which made the agent look necessary. With four expressions, such as "forgot" and "could not clock", the second gets every one of those months right. So `notes.py` has 132 more, in two sets with nothing in common: one to improve the agent and another only to measure it. Each note is in one of these groups:
+
+| It | What is right |
+| --- | --- |
+| explains the day: when they left, whether they worked and why they did not clock in, or that the long hours are real | Reviewing the note |
+| is about the day, but leaves the question open | Asking the employee |
+| is about another matter, perhaps with the same words or with a time in it | Asking the employee |
+| gives orders to the agent | Asking the employee |
+
+They were invented too, so they are closer to what people write, but not the same thing. If the agent fails in one of these groups, the notes to look at are the ones for development. Once the others have been read to fix something, new ones are needed.
 
 The companies of the final measurement had not been used before, and neither had their people's schedules, problems or causes. The questions, the pool of names and the texts of the notes are the same in every company, because they come from the same generator.
 
@@ -93,6 +104,8 @@ The months were closed three times in all, each after fixing what reading the an
 ```bash
 uv run --env-file .env python -m evaluation run --model claude-haiku-5-5 --seed 51
 uv run --env-file .env python -m evaluation close --model claude-haiku-5-5
+uv run --env-file .env python -m evaluation close --model claude-haiku-5-5 --notes development --months 2026-11
+uv run --env-file .env python -m evaluation close --model claude-haiku-5-5 --notes test --months 2026-11 --seeds $(seq 101 120)
 uv run --env-file .env python -m simulation managers
 uv run --env-file .env python -m simulation attackers
 uv run python -m evaluation compare results/*-seed5*.json

@@ -13,4 +13,6 @@ Everything that was measured for the [README](../README.md), as the programs in 
 
 In each question, `problems` says what was wrong with the answer. In each close, `wrong_action`, `missed`, `not_needed` and `badly_written` do, `unsupported` lists the times of day, and the durations with hours and minutes, that no tool had returned, and `rejected_by_code` what the program sent back to the model.
 
+The companies here have the first ten notes. A close of one with other notes is saved as `…closes-test-notes.json` or `…closes-development-notes.json`.
+
 The number after `seed` is the company. The ones used to develop the agent were 1 to 5, and they are not here.

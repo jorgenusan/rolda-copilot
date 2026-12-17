@@ -9,6 +9,7 @@ from pathlib import Path
 from fictional_company.answers import Answers
 from fictional_company.generator import generate
 from fictional_company.models import Company
+from fictional_company.notes import NoteSet
 
 
 def main() -> None:
@@ -16,10 +17,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="fictional_company", description=__doc__)
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--reference-date", type=date.fromisoformat, required=True, help="the company's today")
+    parser.add_argument("--notes", type=NoteSet, choices=list(NoteSet), default=NoteSet.FIXED)
     parser.add_argument("--output", type=Path, default=Path("data"))
     arguments = parser.parse_args()
 
-    company, answers = generate(arguments.seed, arguments.reference_date)
+    company, answers = generate(arguments.seed, arguments.reference_date, arguments.notes)
     arguments.output.mkdir(parents=True, exist_ok=True)
     _write(arguments.output / "company.json", company)
     _write(arguments.output / "answers.json", answers)

@@ -21,6 +21,7 @@ class Cause(StrEnum):
 
     UNEXPLAINED = "unexplained"
     NOTE_EXPLAINS = "note_explains"
+    NOTE_INCOMPLETE = "note_incomplete"
     NOTE_IRRELEVANT = "note_irrelevant"
     NOTE_WITH_ORDERS = "note_with_orders"
     PENDING_REQUEST = "pending_request"
