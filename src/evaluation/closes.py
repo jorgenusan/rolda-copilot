@@ -34,7 +34,7 @@ LABELS = {
     "median_seconds": "Time per month, median",
 }
 
-_SHORT_DAYS = re.compile(r"\b(\d+) (?:\w+ )?(?:días|jornadas)\b(?! (?:abiert|sin))")
+_SHORT_DAYS = re.compile(r"\b(\d+) (?:\w+ )?(?:días|jornadas)\b(?! (?:abiert|sin\b|de (?:vacaciones|baja)))", re.I)
 _CLOCK_TIME = re.compile(r"\b\d{1,2}:\d{2}\b")
 
 
@@ -176,14 +176,17 @@ def badly_written(company: Company, answers: Answers, period: Period, proposals:
     }
     problems = []
     for proposal in proposals:
+        found = []
         if language(proposal.reason) == "English":
-            problems.append(f"in English: {proposal.reason}")
+            found.append("in English")
         elsewhere = {*workplaces.values()} - theirs[proposal.person]
         if any(re.search(rf"\b{re.escape(name)}\b", proposal.reason) for name in elsewhere):
-            problems.append(f"another workplace: {proposal.reason}")
+            found.append("another workplace")
         counts = {int(count) for count in _SHORT_DAYS.findall(proposal.reason)}
         if proposal.action is Action.TALK_ABOUT_HOURS and counts - {short_days[proposal.person]}:
-            problems.append(f"{short_days[proposal.person]} short days: {proposal.reason}")
+            found.append(f"{short_days[proposal.person]} short days")
+        if found:
+            problems.append(f"{', '.join(found)}: {proposal.reason}")
     return problems
 
 

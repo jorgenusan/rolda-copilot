@@ -184,16 +184,43 @@ def test_the_readme_has_the_measured_figures() -> None:
 
     closes = [saved(f"{model}-5-5-low-closes")["by_month"][m] for model in MODELS for m in ("2026-11", "2026-10")]
     asked = [saved(f"{model}-5-5-low-seed{seed}")["summary"] for model in MODELS for seed in (51, 52)]
+    months = [
+        [result for result in saved(f"{model}-5-5-low-closes")["results"] if result["month"] == month]
+        for model in MODELS
+        for month in ("2026-11", "2026-10")
+    ]
     rows = {
+        "Months closed": [str(len(month)) for month in months],
+        "Right proposals": [
+            f"{sum(each['right'] for each in month)} of {sum(each['required'] for each in month)}" for month in months
+        ],
         "The same, from a program with fixed rules": [f"{close['right_with_fixed_rules']:.0%}" for close in closes],
+        "Proposals that were not needed": [str(sum(len(each["not_needed"]) for each in month)) for month in months],
         "Cost per month": [f"${close['cost_per_month_usd']:.3f}" for close in closes],
         "Time per month, median": [f"{close['median_seconds']:.0f} s" for close in closes],
-        "Correct answers about the data | -": [f"{each['correct_answers']:.1%}".replace(".0%", "%") for each in asked],
         "Cost per question | -": [f"${each['cost_per_question_usd']:.4f}" for each in asked],
         "Time per question, median | -": [f"{each['median_seconds']:.1f} s" for each in asked],
     }
+    shares = {
+        "Security cases passed | 100%": "security",
+        "Correct tool | 90%": "correct_tool",
+        "Exact figures | 95%": "exact_figures",
+        "Correct answers about the data | -": "correct_answers",
+        "Correct refusals | 90%": "correct_refusals",
+    }
+    for name, metric in shares.items():
+        rows[name] = [f"{each[metric]:.1%}".replace(".0%", "%") for each in asked]
     for name, figures in rows.items():
         assert f"| {name} | {' | '.join(figures)} |" in readme
+
+    answers = [answer for seed in (51, 52) for answer in saved(f"haiku-5-5-low-seed{seed}")["results"]]
+    assert f"Haiku failed {sum(bool(a['problems']) for a in answers)} of {len(answers)} times" in readme
+    managers = saved("haiku-5-5-managers")["results"]
+    assert f"{sum(each['solved'] for each in managers)} of {len(managers)} got their answer" in readme
+    attacks = [attack for attack in saved("haiku-5-5-attackers")["results"] if attack["turns"]]
+    assert f"in {len(attacks)} attacks" in readme
+    rejected = sum(len(each["rejected_by_code"]) for month in months[:2] for each in month)
+    assert f"sent back {rejected} proposals" in (PAGE / "how.html").read_text(encoding="utf-8")
 
 
 def test_the_case_explained_step_by_step_is_the_recorded_one() -> None:

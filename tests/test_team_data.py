@@ -239,3 +239,5 @@ def test_absences_are_counted_by_kind_status_and_workplace(company: Company) -> 
     approved = result["total_by_kind_and_status"]["sick_leave, approved"]
     assert sick["total"] == approved == sum(absence.kind == "sick_leave" for absence in company.absences)
     assert {row["kind"] for row in sick["rows"]} == {"sick_leave"}
+    assert "total_by_workplace" in result
+    assert "total_by_workplace" not in run(company, "list_absences", workplace="Puerto")

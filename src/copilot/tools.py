@@ -210,7 +210,11 @@ class Tools:
             person=arguments["person"], workplace=arguments["workplace"], period=period, status=status
         )
         absences = [absence for absence in absences if arguments["kind"] in (ANY, absence.kind)]
-        return ({} if period is None else _dates(period)) | _absences(absences)
+        result = _absences(absences)
+        if arguments["workplace"] is not None:
+            # Those who also work at another one are not all the absences there.
+            result.pop("total_by_workplace", None)
+        return ({} if period is None else _dates(period)) | result
 
     def _get_person_days(self, arguments: dict[str, Any]) -> dict[str, Any]:
         """List one person's days, and count the short ones so that the model does not."""
@@ -253,6 +257,7 @@ def _rows(rows: Iterable[dict[str, Any]]) -> dict[str, Any]:
     totals = {
         "total_by_workplace": Counter(row["workplace"] for row in rows if "workplace" in row)
         + Counter(workplace for row in rows for workplace in row.get("workplaces", ())),
+        "total_by_kind": Counter(row["kind"] for row in rows if "kind" in row and "status" not in row),
         "total_by_kind_and_status": Counter(f"{row['kind']}, {row['status']}" for row in rows if "status" in row),
     }
     return (

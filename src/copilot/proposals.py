@@ -25,7 +25,9 @@ _OTHER_TIMES = re.compile(r"\b\d{1,2}(?:[.h]\d{2}|\s?(?:h|hs|horas|am|pm|a\.m|p\
 
 # "13 días", "13 closed days", but not "2 open days" nor "1 día sin fichar".
 _DAYS = re.compile(
-    r"\b(\d{1,2}) (?!open|missing)(?:[a-z]+ )?(?:días|jornadas|days|shifts)\b(?! (?:abiert|sin\b|open|without|missing))"
+    r"\b(\d{1,2}) (?!open|missing)(?:\w+ )?(?:días|jornadas|days|shifts)\b"
+    r"(?! (?:abiert|sin\b|de (?:vacaciones|baja)|naturales|laborables|trabajad|open|without|missing|of|off|on))",
+    re.IGNORECASE,
 )
 
 
@@ -223,7 +225,7 @@ class Proposals:
             )
         # The tool returns the count, and it still wrote 14 for somebody with 13.
         text = f"{proposal.reason} {proposal.message or ''}"
-        named = [month for month in by_month if re.search(_month(month), text, re.IGNORECASE)]
+        named = [month for month in range(1, 13) if re.search(_month(month), text, re.IGNORECASE)]
         right = {short_days, *(by_month[month] for month in named or by_month)}
         if {int(number) for number in _DAYS.findall(text)} - right:
             # Written as "October 12", it was taken for a date.

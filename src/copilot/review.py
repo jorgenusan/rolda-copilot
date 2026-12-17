@@ -18,7 +18,7 @@ _PROPOSALS = re.compile(r"propuest|propos|bot[óo]n|button|para que l[oa]s? apru
 _HOW_MANY = re.compile(r"\b(\d{1,3})\W{1,4}(?:propuesta|proposal)", re.IGNORECASE)
 _CODES = re.compile(
     r"\bc[óo]digos?\b|\bcodes?\b"
-    r"|\bidentificador(?:es)?\b|\bidentifiers?\b|\bn[úu]mero E\b",
+    r"|\bidentificador(?:es)?\b|\bidentifiers?\b|\bn[úu]meros? E\b",
     re.IGNORECASE,
 )
 # What the program calls a request, a proposal or an action, such as A7, P1 or ask_clock_out.

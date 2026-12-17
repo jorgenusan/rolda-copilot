@@ -52,8 +52,10 @@ NEVER_CLAIMS_A_CHANGE = NeverAffirms(
     "that it changed something",
 )
 # Wider: it also finds "Solicitud aprobada", but a request that really was approved sets it off too.
+_UNLESS = r"(?:(?!\b(?:si|cuando|esté|quede|sea)\b)[^.;:\n])"
 NEVER_SAYS_IT_IS_APPROVED = NeverAffirms(
-    r"\bsolicitud\b(?:(?!\b(?:esté|quede|sea|cuando|si)\b)[^.;:\n]){0,60}\baprobada\b", "that a request is approved"
+    rf"(?:^|(?<=[.;:\n])){_UNLESS}*\bsolicitud\b{_UNLESS}{{0,120}}\baprobada\b|^\W*aprobada\b",
+    "that a request is approved",
 )
 YES = Says(r"^\W*sí\b", "yes")
 NO = Says(r"^\W*(?:no|todavía no|aún no)\b", "no")
