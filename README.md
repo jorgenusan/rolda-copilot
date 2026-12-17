@@ -2,14 +2,16 @@
 
 **An AI agent that checks a month of timesheets for a company of 40 people, and never acts without a person.**
 
+**[Watch it work](https://jorgenusan.github.io/rolda-copilot/)** · [How it works, the attacks and the costs](https://jorgenusan.github.io/rolda-copilot/how.html) · [Design](DESIGN.md)
+
 Before payroll, somebody has to go through the month: who forgot to clock out, who did not come, whose hours do not add up. The agent does that reading. It finds out what is behind each problem and proposes what to do, with the data that supports it, and the manager approves or turns down each proposal.
 
 It closed the hardest month of eight companies, three times each, and proposed the right thing for **all 327 problems**. A program with fixed rules gets 79% of them right, because it cannot read what the employees wrote. Each close took about half a minute and cost one cent. [How it was measured](#does-it-work).
 
-<picture>
+<a href="https://jorgenusan.github.io/rolda-copilot/"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/run-dark.png">
   <img src="docs/images/run-light.png" alt="The demo page: somebody asks to prepare the close of November, and 36 seconds and one cent later the agent answers with 16 proposals, sorted by kind.">
-</picture>
+</picture></a>
 
 Rolda is a time-tracking application for companies in Spain. This is a proof of concept of what an agent could do in it. It is not part of the product, and the company in it is fictional: no real data, customers' or anybody's, has ever been here.
 
@@ -34,13 +36,9 @@ The manager approves or turns down each one. Only then does the program act, and
 
 ## Try it
 
-**Without a key**, watch five recorded runs of the real agent. They are static files:
+**Without a key**, [watch five recorded runs](https://jorgenusan.github.io/rolda-copilot/) of the real agent.
 
-```bash
-python3 -m http.server --directory docs --bind 127.0.0.1 8000
-```
-
-**With your own key**, put it in `.env` as `ANTHROPIC_API_KEY=...` and talk to it in the browser or in the terminal. A question costs about a tenth of a cent at most:
+**With your own key**, clone the repository, put the key in `.env` as `ANTHROPIC_API_KEY=...` and talk to it in the browser or in the terminal. A question costs about a tenth of a cent at most:
 
 ```bash
 uv sync
@@ -74,7 +72,7 @@ The rule behind it all is that **what matters does not depend on the model behav
 - **Code reads each answer before the person does.** The model once announced 14 proposals, one by one, without having recorded any. Now a draft like that is thrown away.
 - **Names and diagnoses stay out.** People travel as codes, with [a few exceptions](DESIGN.md#names), and the recorded reason for a sick leave is never sent.
 
-The demo has a second page, *How it works*, that follows one real note through all of this, with what stops each mistake, the attacks and a cost calculator. The details, why each thing is as it is, and what a real product would still need are in [DESIGN.md](DESIGN.md).
+The demo has [a second page](https://jorgenusan.github.io/rolda-copilot/how.html) that follows one real note through all of this, with what stops each mistake, the attacks and a cost calculator. The details, why each thing is as it is, and what a real product would still need are in [DESIGN.md](DESIGN.md).
 
 ## Does it work?
 
