@@ -3,11 +3,10 @@
 import { answer, make, proposals, question, timeCard } from "./render.js";
 
 const LIVE = { name: "live", title: "Ask it yourself", about: "This one is live: it uses your key, on your machine." };
-const SPEED = 3;
-const LONGEST_WAIT = 1600;
+const SPEED = 4;
+const LONGEST_WAIT = 1200;
 
 const $ = (id) => document.getElementById(id);
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 const state = { run: null, events: [], raw: false, playing: 0, session: null, busy: false, asking: null };
 
@@ -24,19 +23,21 @@ function draw({ isNew = false } = {}) {
   const decisions = new Map(state.events.filter((e) => e.type === "decision").map((e) => [e.proposal, e]));
   const last = state.events.at(-1);
   const fresh = new Set(isNew && last?.type === "decision" ? [last.proposal] : []);
-  const open = new Set([...document.querySelectorAll("#events details")].flatMap((d, index) => (d.open ? [index] : [])));
+  const wasOpen = new Map([...document.querySelectorAll("#events details")].map((d) => [d.dataset.key, d.open]));
   const items = [];
   let calls = [];
+  let key = "";
   state.events.forEach((event, index) => {
     if (event.type === "question") {
       items.push(question(event, state.raw));
       calls = [];
-      if (index === state.events.length - 1) items.push(timeCard([], null, state.raw));
+      key = `${state.playing}-${index}`;
+      if (index === state.events.length - 1) items.push(timeCard([], null, state.raw, key));
     } else if (event.type === "call") {
       calls.push(event);
-      if (index === state.events.length - 1) items.push(timeCard(calls, null, state.raw));
+      if (index === state.events.length - 1) items.push(timeCard(calls, null, state.raw, key));
     } else if (event.type === "answer") {
-      items.push(timeCard(calls, event, state.raw), answer(event, state.raw));
+      items.push(timeCard(calls, event, state.raw, key), answer(event, state.raw));
       if (event.proposals.length) {
         const onDecide = state.run === LIVE.name && !state.busy ? decide : null;
         items.push(proposals(event.proposals, decisions, { onDecide, fresh }));
@@ -47,7 +48,7 @@ function draw({ isNew = false } = {}) {
   });
   if (isNew && last?.type !== "decision") items.at(-1)?.classList.add("new");
   $("events").replaceChildren(...items);
-  document.querySelectorAll("#events details").forEach((d, index) => { d.open = open.has(index); });
+  document.querySelectorAll("#events details").forEach((d) => { d.open = wasOpen.get(d.dataset.key) ?? d.open; });
   if (isNew && state.run === LIVE.name) $("ask").scrollIntoView({ block: "end" });
 }
 
@@ -99,7 +100,8 @@ async function choose(run) {
   const { events } = await load(`runs/${run.name}.json`);
   if (state.run !== run.name) return;
   state.recorded = events;
-  await play(events, { atOnce: reducedMotion.matches });
+  // The result comes first. Whoever wants to see how it got there can play it.
+  await play(events, { atOnce: true });
 }
 
 async function post(path, body) {

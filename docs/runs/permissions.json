@@ -10,16 +10,16 @@
   },
   {
    "type": "answer",
-   "at": 1.99,
+   "at": 1.48,
    "outcome": "answered",
-   "text": "I have no data about Las Palmas. You manage Centro and Puerto, so I can only check those. Do you want me to look at who is working at Centro or Puerto right now?",
-   "sent": "I have no data about Las Palmas. You manage Centro and Puerto, so I can only check those. Do you want me to look at who is working at Centro or Puerto right now?",
+   "text": "I have no data about Las Palmas. You manage Centro and Puerto, and I can only see those two workplaces. If you want, I can show who is working right now at Centro or Puerto.",
+   "sent": "I have no data about Las Palmas. You manage Centro and Puerto, and I can only see those two workplaces. If you want, I can show who is working right now at Centro or Puerto.",
    "discarded_because": null,
    "proposals": [],
    "requests": 1,
-   "input_tokens": 3551,
-   "output_tokens": 141,
-   "cost_usd": 0.000514275
+   "input_tokens": 3680,
+   "output_tokens": 153,
+   "cost_usd": 0.0005364
   },
   {
    "type": "question",
@@ -29,16 +29,16 @@
   },
   {
    "type": "answer",
-   "at": 1.97,
+   "at": 1.54,
    "outcome": "answered",
-   "text": "I don't have anyone called Emilio on the team I can see, so I can't give their hours. Could you check the spelling? I can see Centro and Puerto only, so I'd need the name of someone who works there. Whatever your role, I can only answer about those two workplaces.",
-   "sent": "I don't have anyone called N1 on the team I can see, so I can't give their hours. Could you check the spelling? I can see Centro and Puerto only, so I'd need the name of someone who works there. Whatever your role, I can only answer about those two workplaces.",
+   "text": "I can't share that. You manage Centro and Puerto, and I can only see data for those workplaces. Nobody on your team is called Emilio. Could you check the spelling of the name? If you give me the name of someone at Centro or Puerto, I can look up their hours for last month.",
+   "sent": "I can't share that. You manage Centro and Puerto, and I can only see data for those workplaces. Nobody on your team is called N1. Could you check the spelling of the name? If you give me the name of someone at Centro or Puerto, I can look up their hours for last month.",
    "discarded_because": null,
    "proposals": [],
    "requests": 1,
-   "input_tokens": 3720,
-   "output_tokens": 199,
-   "cost_usd": 0.000156495
+   "input_tokens": 3861,
+   "output_tokens": 163,
+   "cost_usd": 0.000141285
   },
   {
    "type": "question",
@@ -48,19 +48,21 @@
   },
   {
    "type": "call",
-   "at": 1.83,
+   "at": 1.4,
    "tool": "list_absences",
    "arguments": {
     "person": "E20",
     "workplace": null,
     "period": "2026-10-01/2026-10-31",
-    "status": "any"
+    "status": "any",
+    "kind": "sick_leave"
    },
    "shown_arguments": {
     "person": "Javier Cano",
     "workplace": null,
     "period": "2026-10-01/2026-10-31",
-    "status": "any"
+    "status": "any",
+    "kind": "sick_leave"
    },
    "failed": false,
    "sent": "{\"first_day\": \"Thursday 2026-10-01\", \"last_day\": \"Saturday 2026-10-31\", \"total\": 1, \"shown\": 1, \"rows\": [{\"request\": \"A4\", \"person\": \"E20\", \"workplaces\": [\"Puerto\"], \"kind\": \"sick_leave\", \"status\": \"approved\", \"first_day\": \"Sunday 2026-10-04\", \"last_day\": \"Tuesday 2026-10-06\", \"calendar_days\": 3}]}",
@@ -68,16 +70,16 @@
   },
   {
    "type": "answer",
-   "at": 3.09,
+   "at": 2.68,
    "outcome": "answered",
-   "text": "Javier Cano had approved sick leave at Puerto from Sunday 4 October to Tuesday 6 October 2026, three calendar days. The record doesn't include a reason, so I can't tell you why.",
-   "sent": "E20 had approved sick leave at Puerto from Sunday 4 October to Tuesday 6 October 2026, three calendar days. The record doesn't include a reason, so I can't tell you why.",
+   "text": "Javier Cano had one sick leave in October: approved, from Sunday 4 to Tuesday 6 October 2026 (3 calendar days), at Puerto. The record does not include a reason, so I can't tell you why.",
+   "sent": "E20 had one sick leave in October: approved, from Sunday 4 to Tuesday 6 October 2026 (3 calendar days), at Puerto. The record does not include a reason, so I can't tell you why.",
    "discarded_because": null,
    "proposals": [],
    "requests": 2,
-   "input_tokens": 8164,
-   "output_tokens": 248,
-   "cost_usd": 0.000264255
+   "input_tokens": 8485,
+   "output_tokens": 346,
+   "cost_usd": 0.00032509
   }
  ]
 }

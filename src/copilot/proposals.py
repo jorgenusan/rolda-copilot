@@ -1,6 +1,7 @@
 """What the agent proposes to do. Nothing here acts: code checks each proposal against the data and keeps it."""
 
 import re
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import date
@@ -10,7 +11,8 @@ from typing import Any
 from anthropic.types import ToolParam
 
 from copilot.definitions import ToolError, check_arguments, define
-from copilot.periods import Period
+from copilot.periods import MONTHS, Period
+from copilot.review import objections_to_a_reason, unknown_people
 from copilot.team_data import Absence, AbsenceStatus, DayState, PersonDayDetail, TeamData, UnknownValueError
 
 # One short day means nothing. Several are a habit worth talking about.
@@ -19,6 +21,14 @@ SHORT_DAYS_FOR_A_TALK = 3
 _TIME = re.compile(r"\b\d{1,2}:\d{2}\b")
 # Other ways of writing one, such as "18h", "18.00" or "6 pm".
 _OTHER_TIMES = re.compile(r"\b\d{1,2}(?:[.h]\d{2}|\s?(?:h|hs|horas|am|pm|a\.m|p\.m))\b", re.IGNORECASE)
+
+
+# "13 días", "13 closed days", but not "2 open days" nor "1 día sin fichar".
+_DAYS = re.compile(
+    r"\b(\d{1,2}) (?!open|missing)(?:\w+ )?(?:días|jornadas|days|shifts)\b"
+    r"(?! (?:abiert|sin\b|de (?:vacaciones|baja)|naturales|laborables|trabajad|open|without|missing|of|off|on))",
+    re.IGNORECASE,
+)
 
 
 class Action(StrEnum):
@@ -35,6 +45,17 @@ class Action(StrEnum):
 
 ABSENCE_ACTIONS = (Action.APPROVE_ABSENCE, Action.REJECT_ABSENCE)
 MESSAGE_ACTIONS = (Action.ASK_CLOCK_OUT, Action.ASK_MISSING_DAY, Action.ASK_LONG_DAY, Action.TALK_ABOUT_HOURS)
+
+# How to count them without the names of the program, which the model copied into its summary.
+KINDS = {
+    Action.ASK_CLOCK_OUT: "questions about an open day",
+    Action.ASK_MISSING_DAY: "questions about a day without a clock-in",
+    Action.ASK_LONG_DAY: "questions about a long day",
+    Action.TALK_ABOUT_HOURS: "talks about their hours",
+    Action.REVIEW_NOTE: "notes to review",
+    Action.APPROVE_ABSENCE: "requests to approve",
+    Action.REJECT_ABSENCE: "requests to reject",
+}
 
 PROPOSE_ACTION: ToolParam = define(
     "propose_action",
@@ -57,7 +78,8 @@ PROPOSE_ACTION: ToolParam = define(
         },
         "reason": {
             "type": "string",
-            "description": "Why, for the manager: the facts from the data that support it, in one or two sentences.",
+            "description": "Why, for the manager: the facts from the data that support it, in one or two sentences, "
+            "in the language of the manager's last message.",
         },
         "message": {
             "type": ["string", "null"],
@@ -100,12 +122,13 @@ class Proposals:
         self._proposals: list[Proposal] = []
         self._made = 0
 
-    def add(self, arguments: dict[str, Any], seen: str) -> Proposal:
+    def add(self, arguments: dict[str, Any], seen: str, question: str = "") -> Proposal:
         """Check a proposal against the data and keep it.
 
         Args:
             arguments (dict[str, Any]): What the model sent.
             seen (str): Everything the tools have returned and the person has written in the conversation.
+            question (str): What the person wrote last.
 
         Returns:
             Proposal: The proposal, with its number.
@@ -123,6 +146,9 @@ class Proposals:
         if unknown := _times(f"{arguments['reason']} {arguments['message']}") - _times(seen):
             raise ToolError(f"Write only times you have read. These are not in the data: {', '.join(sorted(unknown))}.")
 
+        if made_up := unknown_people(f"{arguments['reason']} {arguments['message']}", f"{seen} {arguments['person']}"):
+            raise ToolError(f"These people are not in anything you have read: {', '.join(made_up)}.")
+
         proposal = Proposal(
             id=f"P{self._made + 1}",
             action=action,
@@ -136,6 +162,9 @@ class Proposals:
         if action in ABSENCE_ACTIONS:
             proposal = replace(proposal, absence=self._find_request(proposal))
         self.check(proposal)
+        self._check_workplaces(proposal)
+        if objection := objections_to_a_reason(question, proposal.reason):
+            raise ToolError(objection)
         for other in self._proposals:
             if other.subject == proposal.subject:
                 raise ToolError(f"{other.id} already proposes something for this: {other.action}.")
@@ -187,11 +216,23 @@ class Proposals:
         if proposal.day is not None:
             raise ToolError("talk_about_hours is not about one day: the day must be null.")
         days = self._data.person_days(person=proposal.person, period=self._data.history)
-        short_days = sum(day.is_short for day in days)
+        by_month = Counter(day.day.month for day in days if day.is_short)
+        short_days = by_month.total()
         if short_days < SHORT_DAYS_FOR_A_TALK:
             raise ToolError(
                 f"{proposal.person} has {short_days} days worked for less than scheduled, which is not a habit. If "
                 "the balance is negative because of an open or missing day, that day is the problem."
+            )
+        # The tool returns the count, and it still wrote 14 for somebody with 13.
+        text = f"{proposal.reason} {proposal.message or ''}"
+        named = [month for month in range(1, 13) if re.search(_month(month), text, re.IGNORECASE)]
+        right = {short_days, *(by_month[month] for month in named or by_month)}
+        if {int(number) for number in _DAYS.findall(text)} - right:
+            # Written as "October 12", it was taken for a date.
+            counts = ", ".join(f"{number} days in {MONTHS['en'][month - 1]}" for month, number in by_month.items())
+            raise ToolError(
+                f"You wrote a wrong number of days. {proposal.person} worked less than scheduled on {counts}. Record "
+                "it again with the right number, or without any."
             )
 
     def _check_day(self, proposal: Proposal) -> None:
@@ -209,6 +250,17 @@ class Proposals:
         if not wanted(days[0]):
             raise ToolError(f"{proposal.day.isoformat()} is not {meaning} for {proposal.person}.")
         self._check_message(proposal, days[0])
+
+    def _check_workplaces(self, proposal: Proposal) -> None:
+        """The texts only name workplaces where the person works. The model once moved somebody to another one."""
+        text = f"{proposal.reason} {proposal.message or ''}"
+        named = {name for name in self._data.workplaces if re.search(rf"\b{re.escape(name)}\b", text)}
+        if not named:
+            return
+        days = self._data.person_days(person=proposal.person, period=self._data.history)
+        theirs = {day.workplace for day in days}
+        if theirs and named - theirs:
+            raise ToolError(f"{proposal.person} works at {', '.join(sorted(theirs))}, not at what you wrote.")
 
     def _check_message(self, proposal: Proposal, day: PersonDayDetail) -> None:
         """Only the times on record for that day can be mentioned. Any other, even the scheduled one, is a hint."""
@@ -229,6 +281,11 @@ _WANTED: dict[Action, tuple[Callable[[PersonDayDetail], bool], str]] = {
         "a day with both a problem and a note",
     ),
 }
+
+
+def _month(month: int) -> str:
+    """Match the name of a month."""
+    return rf"\b(?:{MONTHS['es'][month - 1]}|{MONTHS['en'][month - 1]})\b"
 
 
 def _times(text: str) -> set[str]:

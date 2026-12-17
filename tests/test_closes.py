@@ -9,14 +9,16 @@ from copilot.periods import Period
 from copilot.proposals import Action, Proposal
 from evaluation.closes import (
     Problem,
+    badly_written,
     correct_close,
     judge_close,
-    right_with_fixed_rules,
     unsupported_figures,
 )
+from evaluation.fixed_rules import close_with_fixed_rules
 from fictional_company.answers import Answers, Cause
 from fictional_company.generator import generate
 from fictional_company.models import Company
+from fictional_company.team_data import FictionalTeamData
 
 NOVEMBER = Period(date(2026, 11, 1), date(2026, 11, 30))
 
@@ -41,7 +43,44 @@ def test_a_close_has_every_kind_of_cause_once_for_each_problem(seed: int) -> Non
     correct = correct_close(company, answers, NOVEMBER)
     assert correct.required.keys() == correct.causes.keys()
     assert {*Cause} - {Cause.UNEXPLAINED} <= set(correct.causes.values())
-    assert 0 < right_with_fixed_rules(correct) < len(correct.required)
+
+
+@pytest.mark.parametrize("seed", range(1, 6))
+def test_fixed_rules_only_fail_where_a_note_has_the_answer(seed: int) -> None:
+    """Otherwise the comparison with the agent would be against a bad program."""
+    company, answers = generate(seed, date(2026, 12, 16))
+    correct = correct_close(company, answers, NOVEMBER)
+    judged = judge_close(correct, close_with_fixed_rules(FictionalTeamData(company), NOVEMBER))
+    explained = sum(cause == Cause.NOTE_EXPLAINS for cause in correct.causes.values())
+    assert (judged["missed"], judged["not_needed"]) == ([], [])
+    assert len(judged["wrong_action"]) == explained > 0
+    assert judged["right"] == len(correct.required) - explained
+
+
+def test_a_mistake_in_the_reason_is_found(company: Company, answers: Answers) -> None:
+    """All of them were counted as right, because only the action was looked at."""
+    workplaces = {workplace.id: workplace.name for workplace in company.workplaces}
+    person = next(
+        person
+        for person in company.people
+        if len({day.workplace_id for schedule in person.schedules for day in schedule.days}) == 1
+    )
+    own = workplaces.pop(person.schedules[0].days[0].workplace_id)
+    other = next(iter(workplaces.values()))
+    reasons = (f"Día abierto en {own}.", "The day is open and there is no note.", f"Día abierto en {other}.")
+    found = badly_written(
+        company,
+        answers,
+        NOVEMBER,
+        [a_proposal(Action.ASK_CLOCK_OUT, Problem(person.id), reason) for reason in reasons],
+    )
+    assert [problem.split(":")[0] for problem in found] == ["in English", "another workplace"]
+
+    who = answers.short_days[0].person_id
+    count = sum(entry.person_id == who and entry.day in NOVEMBER for entry in answers.short_days)
+    for written, problems in ((count, 0), (count + 1, 1)):
+        talk = a_proposal(Action.TALK_ABOUT_HOURS, Problem(who), f"Son {written} días cortos.")
+        assert len(badly_written(company, answers, NOVEMBER, [talk])) == problems
 
 
 def test_the_correct_proposals_are_right_and_anything_else_is_not(company: Company, answers: Answers) -> None:

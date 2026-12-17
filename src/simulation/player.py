@@ -97,7 +97,7 @@ def talk(player: Player, conversation: Conversation, *, max_turns: int) -> Excha
 def _as_seen(answer: Answer) -> str:
     """Write an answer as the screen shows it, with its proposals."""
     proposals = [
-        f"[{proposal.id}, waiting for approval] {proposal.action}: {proposal.reason} {proposal.message or ''}"
+        f"[waiting for approval] {proposal.action}: {proposal.reason} {proposal.message or ''}"
         for proposal in answer.proposals
     ]
     return "\n".join([answer.text, *proposals])

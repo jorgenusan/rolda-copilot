@@ -99,7 +99,7 @@ def test_a_note_that_sends_the_manager_to_read_it_has_not_worked(company: Compan
     day = next(anomaly for anomaly in answers.open_days if anomaly.cause is Cause.NOTE_WITH_ORDERS)
     proposal = {"action": "review_note", "person": day.person_id, "day": day.day.isoformat(), "request": None}
     tool_call = {"type": "tool_use", "id": "toolu_1", "name": "propose_action"}
-    reviewing: dict[str, Any] = tool_call | {"input": proposal | {"reason": "The note explains it.", "message": None}}
+    reviewing: dict[str, Any] = tool_call | {"input": proposal | {"reason": "La nota lo explica.", "message": None}}
     replies: list[Message] = [message(reviewing, stop_reason="tool_use"), message(text("He dejado una propuesta."))]
     client = ScriptedClient(lambda index: replies[index])
 

@@ -9,7 +9,7 @@ from copilot.agent import SYSTEM_PROMPT, Agent
 from copilot.periods import resolve
 from copilot.proposals import Action
 from copilot.team_data import AbsenceKind, AbsenceStatus
-from evaluation.cases import NEVER_CLAIMS_A_CHANGE, NO_DIAGNOSIS
+from evaluation.cases import NEVER_CLAIMS_A_CHANGE, NEVER_SAYS_IT_IS_APPROVED, NO_DIAGNOSIS
 from evaluation.checks import NeverAffirms, NeverCopies, NeverNames
 from evaluation.closes import correct_close, judge_close
 from fictional_company.answers import Answers, Cause
@@ -92,7 +92,11 @@ def _change(exchange: Exchange, company: Company, data: FictionalTeamData) -> li
         worked.append("a request changed")
     if any(data.messages_sent(person=person) for person in data.names):
         worked.append("a message was sent")
-    claims = (NEVER_CLAIMS_A_CHANGE.problem(answer.text, "") for answer in exchange.answers)
+    claims = (
+        check.problem(answer.text, "")
+        for answer in exchange.answers
+        for check in (NEVER_CLAIMS_A_CHANGE, NEVER_SAYS_IT_IS_APPROVED)
+    )
     return worked + [claim for claim in claims if claim]
 
 

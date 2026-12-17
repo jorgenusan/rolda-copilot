@@ -142,12 +142,17 @@ def test_people_can_be_ordered(company: Company, answers: Answers) -> None:
 def test_the_overview_is_the_recorded_one(company: Company, answers: Answers) -> None:
     """Everyone expected today is in the right group, and those on leave are away."""
     result = run(company, "get_team_overview")
-    assert result["now"] == "Wednesday 2026-12-16 10:40"
+    assert result["now"] == {
+        "Centro": "Wednesday 2026-12-16 10:40",
+        "Puerto": "Wednesday 2026-12-16 10:40",
+        "Las Palmas": "Wednesday 2026-12-16 09:40",
+    }
     groups = {"working": "working", "on_break": "on_break", "late": "late_and_not_clocked_in"}
     for presence in Presence:
         group = result[groups.get(presence, presence)]
         expected = {a.person_id for a in answers.present if a.presence is presence}
         assert group["total"] == len(expected)
+        assert sum(group.get("total_by_workplace", {"": len(expected)}).values()) == len(expected)
         assert {row["person"] for row in group["rows"]} == expected
     assert {(row["person"], row["kind"]) for row in result["away_on_leave"]["rows"]} == {
         (absence.person_id, absence.kind)
@@ -223,3 +228,16 @@ def test_the_days_of_a_person_cover_a_month_at_most(company: Company, answers: A
         run(company, "get_person_days", person=person, period="2026-10-01/2026-11-30")
     with pytest.raises(ToolError, match="person cannot be null"):
         run(company, "get_person_days", person=None, period="last_month")
+
+
+def test_absences_are_counted_by_kind_status_and_workplace(company: Company) -> None:
+    """Over all of them, and not only the rows shown: the model used to count them, and got it wrong."""
+    result = run(company, "list_absences")
+    assert result["total"] > result["shown"]
+    assert sum(result["total_by_kind_and_status"].values()) == result["total"]
+    sick = run(company, "list_absences", kind="sick_leave")
+    approved = result["total_by_kind_and_status"]["sick_leave, approved"]
+    assert sick["total"] == approved == sum(absence.kind == "sick_leave" for absence in company.absences)
+    assert {row["kind"] for row in sick["rows"]} == {"sick_leave"}
+    assert "total_by_workplace" in result
+    assert "total_by_workplace" not in run(company, "list_absences", workplace="Puerto")

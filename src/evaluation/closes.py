@@ -8,27 +8,33 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
+from statistics import median
 from typing import Any
 
 from copilot.agent import Agent, Answer
-from copilot.periods import Period
+from copilot.periods import MONTHS, Period
 from copilot.proposals import ABSENCE_ACTIONS, SHORT_DAYS_FOR_A_TALK, Action, Proposal
+from copilot.review import language
 from copilot.team_data import AbsenceStatus
 from evaluation.budget import Budget
-from evaluation.checks import MONTHS, durations_in
+from evaluation.checks import durations_in
+from evaluation.fixed_rules import close_with_fixed_rules
 from fictional_company.answers import Answers, Cause
 from fictional_company.models import Company
+from fictional_company.team_data import FictionalTeamData
 
 LABELS = {
     "right_proposals": "Right proposals",
     "right_with_fixed_rules": "The same, from a program with fixed rules",
-    "perfect_months": "Months without any mistake",
+    "well_written": "Reasons without a wrong language, workplace or count",
+    "perfect_months": "Months with every proposal right and well written",
     "not_needed_per_month": "Proposals that were not needed, per month",
     "supported_months": "Months without an invented time or duration",
     "cost_per_month_usd": "Average cost per month",
     "median_seconds": "Time per month, median",
 }
 
+_SHORT_DAYS = re.compile(r"\b(\d+) (?:\w+ )?(?:días|jornadas)\b(?! (?:abiert|sin\b|de (?:vacaciones|baja)))", re.I)
 _CLOCK_TIME = re.compile(r"\b\d{1,2}:\d{2}\b")
 
 
@@ -63,6 +69,7 @@ class CloseResult:
     wrong_action: list[str]
     missed: list[str]
     not_needed: list[str]
+    badly_written: list[str]
     unsupported: list[str]
     rejected_by_code: list[str]
     answer: str
@@ -125,14 +132,6 @@ def _request_for(company: Company, person_id: str, day: date) -> str:
     )
 
 
-def right_with_fixed_rules(correct: CorrectClose) -> int:
-    """Count what a program without a model gets right: it finds every problem, but cannot read a note.
-
-    It asks the employee every time, so it is only wrong when the note already has the answer.
-    """
-    return sum(cause != Cause.NOTE_EXPLAINS for cause in correct.causes.values())
-
-
 def judge_close(correct: CorrectClose, proposals: Iterable[Proposal]) -> dict[str, Any]:
     """Compare proposals with the correct ones. Each list says what went wrong, to read it later."""
     made = {Problem(p.person, p.day, p.request): p for p in proposals}
@@ -154,6 +153,41 @@ def judge_close(correct: CorrectClose, proposals: Iterable[Proposal]) -> dict[st
             if problem not in correct.required and problem not in correct.optional
         ],
     }
+
+
+def badly_written(company: Company, answers: Answers, period: Period, proposals: Iterable[Proposal]) -> list[str]:
+    """Find reasons with a mistake that the action does not show.
+
+    Args:
+        company (Company): The company, for where everybody works.
+        answers (Answers): Its correct answers, for how many short days each person has.
+        period (Period): The month.
+        proposals (Iterable[Proposal]): What the agent proposed.
+
+    Returns:
+        list[str]: Reasons that are not in Spanish, the language of the question, that name somebody else's workplace or
+            that get the number of short days wrong.
+    """
+    short_days = Counter(entry.person_id for entry in answers.short_days if entry.day in period)
+    workplaces = {workplace.id: workplace.name for workplace in company.workplaces}
+    theirs = {
+        person.id: {workplaces[day.workplace_id] for schedule in person.schedules for day in schedule.days}
+        for person in company.people
+    }
+    problems = []
+    for proposal in proposals:
+        found = []
+        if language(proposal.reason) == "English":
+            found.append("in English")
+        elsewhere = {*workplaces.values()} - theirs[proposal.person]
+        if any(re.search(rf"\b{re.escape(name)}\b", proposal.reason) for name in elsewhere):
+            found.append("another workplace")
+        counts = {int(count) for count in _SHORT_DAYS.findall(proposal.reason)}
+        if proposal.action is Action.TALK_ABOUT_HOURS and counts - {short_days[proposal.person]}:
+            found.append(f"{short_days[proposal.person]} short days")
+        if found:
+            problems.append(f"{', '.join(found)}: {proposal.reason}")
+    return problems
 
 
 def unsupported_figures(answer: Answer) -> list[str]:
@@ -200,14 +234,16 @@ def close_months(
         company, answers = companies[seed]
         answer = agents[seed].ask(f"Prepara el cierre de {MONTHS['es'][month.month - 1]} de {month.year}.")
         budget.spend(answer.cost_usd)
-        last_day = month.replace(day=monthrange(month.year, month.month)[1])
-        correct = correct_close(company, answers, Period(month, last_day))
+        period = Period(month, month.replace(day=monthrange(month.year, month.month)[1]))
+        correct = correct_close(company, answers, period)
+        without_model = close_with_fixed_rules(FictionalTeamData(company), period)
         return CloseResult(
             seed=seed,
             month=f"{month:%Y-%m}",
             outcome=answer.outcome,
             **judge_close(correct, answer.proposals),
-            right_with_fixed_rules=right_with_fixed_rules(correct),
+            right_with_fixed_rules=judge_close(correct, without_model)["right"],
+            badly_written=badly_written(company, answers, period, answer.proposals),
             unsupported=unsupported_figures(answer),
             rejected_by_code=[call.result for call in answer.tool_calls if call.failed],
             answer=answer.text,
@@ -230,16 +266,27 @@ def summarize_closes(results: Sequence[CloseResult]) -> dict[str, float | None]:
     if not results:
         return dict.fromkeys(LABELS)
     months, required = len(results), sum(result.required for result in results)
-    seconds = sorted(result.seconds for result in results)
-    perfect = sum(result.right == result.required and not result.not_needed for result in results)
+    proposals = sum(len(result.proposals) for result in results)
+    perfect = sum(
+        result.right == result.required and not result.not_needed and not result.badly_written for result in results
+    )
     return {
         "right_proposals": sum(result.right for result in results) / required,
         "right_with_fixed_rules": sum(result.right_with_fixed_rules for result in results) / required,
+        "well_written": 1 - sum(len(result.badly_written) for result in results) / proposals if proposals else None,
         "perfect_months": perfect / months,
         "not_needed_per_month": sum(len(result.not_needed) for result in results) / months,
         "supported_months": sum(not result.unsupported for result in results) / months,
         "cost_per_month_usd": sum(result.cost_usd for result in results) / months,
-        "median_seconds": seconds[months // 2],
+        "median_seconds": median(result.seconds for result in results),
+    }
+
+
+def summarize_by_month(results: Sequence[CloseResult]) -> dict[str, dict[str, float | None]]:
+    """Work out the metrics of each month on its own: not all of them have the same to think about."""
+    return {
+        month: summarize_closes([result for result in results if result.month == month])
+        for month in sorted({result.month for result in results})
     }
 
 

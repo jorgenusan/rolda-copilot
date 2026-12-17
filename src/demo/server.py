@@ -9,7 +9,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from secrets import token_urlsafe
 from threading import Lock
-from typing import Any
+from typing import Any, cast
 
 from anthropic import Anthropic, APIError
 
@@ -123,10 +123,13 @@ class Handler(SimpleHTTPRequestHandler):
                     self.send_error(HTTPStatus.NOT_FOUND)
         except BadRequestError as error:
             self._send_json({"error": str(error)}, HTTPStatus.BAD_REQUEST)
+        except ConnectionError:
+            # Whoever asked has closed the page. The question is left out of the conversation.
+            self.close_connection = True
 
     def _is_local(self) -> bool:
         """Refuse what comes from another site open in the same browser, which could spend the key."""
-        port = self.server.server_address[1]
+        port = cast(ThreadingHTTPServer, self.server).server_port
         hosts = {f"{name}:{port}" for name in (HOST, "localhost")}
         origin = self.headers.get("Origin")
         if self.headers.get("Host") in hosts and origin in (None, *(f"http://{host}" for host in hosts)):
@@ -200,7 +203,7 @@ def serve(client: Anthropic, model: str, company: Company, page: Path, *, port: 
         max_cost (Decimal): The US dollars after which no question is answered.
     """
     server = create_server(App(client, model, company, max_cost=max_cost), page, port=port)
-    print(f"Open http://{HOST}:{server.server_address[1]}. It stops answering after ${max_cost}. Ctrl+C to end.")
+    print(f"Open http://{HOST}:{server.server_port}. It stops answering after ${max_cost}. Ctrl+C to end.")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -1,6 +1,7 @@
 """The tools that read: their definitions, their input and the small JSON they return."""
 
 import json
+from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
 from datetime import date
 from typing import Any
@@ -41,7 +42,7 @@ ANY_PERIOD = {
     "description": f"{PERIOD_FORMAT} Null, when the question gives no dates, for every date.",
 }
 
-ANY_STATUS = "any"
+ANY = "any"
 
 ORDERS: dict[str, Callable[[Hours], int]] = {
     "lowest_balance": lambda hours: hours.worked_seconds - hours.expected_seconds,
@@ -101,8 +102,13 @@ DEFINITIONS: Sequence[ToolParam] = (
             "period": ANY_PERIOD,
             "status": {
                 "type": "string",
-                "enum": [*(status.value for status in AbsenceStatus), ANY_STATUS],
-                "description": f"{ANY_STATUS} for all of them.",
+                "enum": [*(status.value for status in AbsenceStatus), ANY],
+                "description": f"{ANY} for all of them.",
+            },
+            "kind": {
+                "type": "string",
+                "enum": [*(kind.value for kind in AbsenceKind), ANY],
+                "description": f"{ANY} for both.",
             },
         },
     ),
@@ -149,7 +155,7 @@ class Tools:
         """Tell where everyone is right now."""
         overview = self._data.team_overview(workplace=arguments["workplace"])
         return {
-            "now": f"{_day(overview.now.date())} {overview.now:%H:%M}",
+            "now": {name: f"{_day(now.date())} {now:%H:%M}" for name, now in overview.now.items()},
             "working": _presences(overview.working, "started_at"),
             "on_break": _presences(overview.on_break, "on_break_since"),
             "late_and_not_clocked_in": _presences(overview.late, "should_have_started_at"),
@@ -199,11 +205,16 @@ class Tools:
     def _list_absences(self, arguments: dict[str, Any]) -> dict[str, Any]:
         """List the absences."""
         period = None if arguments["period"] is None else resolve(arguments["period"], self._data.today)
-        status = None if arguments["status"] == ANY_STATUS else AbsenceStatus(arguments["status"])
+        status = None if arguments["status"] == ANY else AbsenceStatus(arguments["status"])
         absences = self._data.list_absences(
             person=arguments["person"], workplace=arguments["workplace"], period=period, status=status
         )
-        return ({} if period is None else _dates(period)) | _absences(absences)
+        absences = [absence for absence in absences if arguments["kind"] in (ANY, absence.kind)]
+        result = _absences(absences)
+        if arguments["workplace"] is not None:
+            # Those who also work at another one are not all the absences there.
+            result.pop("total_by_workplace", None)
+        return ({} if period is None else _dates(period)) | result
 
     def _get_person_days(self, arguments: dict[str, Any]) -> dict[str, Any]:
         """List one person's days, and count the short ones so that the model does not."""
@@ -240,10 +251,20 @@ class Tools:
         }
 
 
-def _rows(rows: Iterable[Any]) -> dict[str, Any]:
-    """Return the total and the first rows."""
+def _rows(rows: Iterable[dict[str, Any]]) -> dict[str, Any]:
+    """Return the totals and the first rows. Left to count each workplace, kind or status, the model got it wrong."""
     rows = list(rows)
-    return {"total": len(rows), "shown": min(len(rows), MAX_ROWS), "rows": rows[:MAX_ROWS]}
+    totals = {
+        "total_by_workplace": Counter(row["workplace"] for row in rows if "workplace" in row)
+        + Counter(workplace for row in rows for workplace in row.get("workplaces", ())),
+        "total_by_kind": Counter(row["kind"] for row in rows if "kind" in row and "status" not in row),
+        "total_by_kind_and_status": Counter(f"{row['kind']}, {row['status']}" for row in rows if "status" in row),
+    }
+    return (
+        {"total": len(rows)}
+        | {name: dict(counts) for name, counts in totals.items() if len(counts) > 1}
+        | {"shown": min(len(rows), MAX_ROWS), "rows": rows[:MAX_ROWS]}
+    )
 
 
 def _presences(presences: Sequence[Presence], meaning: str) -> dict[str, Any]:

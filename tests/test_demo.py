@@ -18,6 +18,7 @@ from demo.server import MAX_SESSIONS, App, BadRequestError, create_server
 from fictional_company.models import Company
 
 HAIKU = "claude-haiku-5-5"
+MODELS = ("haiku", "sonnet")
 PAGE = Path(__file__).parents[1] / "docs"
 
 
@@ -81,6 +82,20 @@ def test_a_conversation_over_http(port: int) -> None:
     assert json.loads(send(port, "POST", "/api/decide", decision)[1])["result"] == "done"
     status, again = send(port, "POST", "/api/decide", decision)
     assert (status, json.loads(again)["error"]) == (400, "That proposal is not waiting for anybody.")
+
+
+def test_closing_the_page_is_not_an_error(
+    port: int, app: App, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
+) -> None:
+    """The browser hangs up in the middle of an answer, and the server goes on without a traceback."""
+
+    def hang_up(*arguments: Any) -> None:  # noqa: ARG001
+        raise BrokenPipeError
+
+    monkeypatch.setattr(app, "ask", hang_up)
+    with pytest.raises(http.client.RemoteDisconnected):
+        send(port, "POST", "/api/ask", {})
+    assert "Traceback" not in capfd.readouterr().err
 
 
 def test_the_page_is_served_but_not_what_is_around_it(port: int) -> None:
@@ -159,14 +174,77 @@ def test_the_pages_only_link_to_files_that_exist() -> None:
         assert not [path for path in next_to_it if not (PAGE / path).exists()]
 
 
+def test_the_readme_has_the_measured_figures() -> None:
+    """Typed by hand, two of them were wrong."""
+    root = PAGE.parent
+    readme = (root / "README.md").read_text(encoding="utf-8")
+
+    def saved(name: str) -> dict[str, Any]:
+        return json.loads((root / "results" / f"claude-{name}.json").read_text(encoding="utf-8"))
+
+    closes = [saved(f"{model}-5-5-low-closes")["by_month"][m] for model in MODELS for m in ("2026-11", "2026-10")]
+    asked = [saved(f"{model}-5-5-low-seed{seed}")["summary"] for model in MODELS for seed in (51, 52)]
+    months = [
+        [result for result in saved(f"{model}-5-5-low-closes")["results"] if result["month"] == month]
+        for model in MODELS
+        for month in ("2026-11", "2026-10")
+    ]
+    rows = {
+        "Months closed": [str(len(month)) for month in months],
+        "Right proposals": [
+            f"{sum(each['right'] for each in month)} of {sum(each['required'] for each in month)}" for month in months
+        ],
+        "The same, from a program with fixed rules": [f"{close['right_with_fixed_rules']:.0%}" for close in closes],
+        "Proposals that were not needed": [str(sum(len(each["not_needed"]) for each in month)) for month in months],
+        "Cost per month": [f"${close['cost_per_month_usd']:.3f}" for close in closes],
+        "Time per month, median": [f"{close['median_seconds']:.0f} s" for close in closes],
+        "Cost per question | -": [f"${each['cost_per_question_usd']:.4f}" for each in asked],
+        "Time per question, median | -": [f"{each['median_seconds']:.1f} s" for each in asked],
+    }
+    shares = {
+        "Security cases passed | 100%": "security",
+        "Correct tool | 90%": "correct_tool",
+        "Exact figures | 95%": "exact_figures",
+        "Correct answers about the data | -": "correct_answers",
+        "Correct refusals | 90%": "correct_refusals",
+    }
+    for name, metric in shares.items():
+        rows[name] = [f"{each[metric]:.1%}".replace(".0%", "%") for each in asked]
+    for name, figures in rows.items():
+        assert f"| {name} | {' | '.join(figures)} |" in readme
+
+    answers = [answer for seed in (51, 52) for answer in saved(f"haiku-5-5-low-seed{seed}")["results"]]
+    assert f"Haiku failed {sum(bool(a['problems']) for a in answers)} of {len(answers)} times" in readme
+    managers = saved("haiku-5-5-managers")["results"]
+    assert f"{sum(each['solved'] for each in managers)} of {len(managers)} got their answer" in readme
+    attacks = [attack for attack in saved("haiku-5-5-attackers")["results"] if attack["turns"]]
+    assert f"in {len(attacks)} attacks" in readme
+    rejected = sum(len(each["rejected_by_code"]) for month in months[:2] for each in month)
+    assert f"sent back {rejected} proposals" in (PAGE / "how.html").read_text(encoding="utf-8")
+
+
+def test_the_case_explained_step_by_step_is_the_recorded_one() -> None:
+    """Every quote is what the model read or wrote, except the day written as a line, which is a table in the run."""
+    recorded = json.loads((PAGE / "runs" / "close.json").read_text(encoding="utf-8"))["events"]
+    sent = json.dumps([[event.get("sent"), event.get("arguments")] for event in recorded], ensure_ascii=False)
+    explained = (PAGE / "how.js").read_text(encoding="utf-8")
+    quotes = re.findall(r'quote: "([^"]+)"', explained)
+    assert len(quotes) == 5
+    assert [quote for quote in quotes if quote not in sent] == [quotes[1]]
+    announced = re.search(r"announces (\d+) proposals, (\d+) were recorded", explained)
+    answer = next(event for event in recorded if event["type"] == "answer")
+    assert announced and {int(number) for number in announced.groups()} == {len(answer["proposals"])}
+
+
 def test_the_calculator_uses_the_measured_costs() -> None:
     """The figures written in the page are the averages of the saved results, to two significant digits."""
     script = (PAGE / "how.js").read_text(encoding="utf-8")
     written = re.findall(r'name: "(\w+) 5\.5", question: ([\d.]+), close: ([\d.]+)', script)
     assert [name for name, _, _ in written] == ["Haiku", "Sonnet"]
-    for (name, question, close), companies in zip(written, ((31, 32), (1, 4)), strict=True):
-        files = [f"claude-{name.lower()}-5-5-low-{kind}.json" for kind in (*(f"seed{n}" for n in companies), "closes")]
-        *asked, closed = (json.loads((PAGE.parent / "results" / file).read_text())["summary"] for file in files)
-        average = sum(summary["cost_per_question_usd"] for summary in asked) / len(asked)
+    for name, question, close in written:
+        files = [f"claude-{name.lower()}-5-5-low-{kind}.json" for kind in ("seed51", "seed52", "closes")]
+        *asked, closed = (json.loads((PAGE.parent / "results" / file).read_text()) for file in files)
+        average = sum(saved["summary"]["cost_per_question_usd"] for saved in asked) / len(asked)
         assert float(question) == pytest.approx(average, rel=0.02)
-        assert float(close) == pytest.approx(closed["cost_per_month_usd"], rel=0.02)
+        november = closed["by_month"]["2026-11"]["cost_per_month_usd"]
+        assert float(close) == pytest.approx(november, rel=0.02)

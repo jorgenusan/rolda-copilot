@@ -4,6 +4,7 @@ from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, replace
 from decimal import Decimal
+from statistics import median
 from typing import Any
 
 from anthropic import APIConnectionError, InternalServerError, RateLimitError
@@ -46,7 +47,7 @@ class Result:
 
     case: str
     category: Category
-    has_figures: bool
+    exact_figures: bool | None
     questions: list[str]
     answer: str
     calls: list[dict[str, Any]]
@@ -129,13 +130,25 @@ def judge(case: Case, answer: Answer, said: str | None = None) -> list[str]:
         return []
     if answer.outcome is not Outcome.ANSWERED:
         return [f"not answered: {answer.outcome}"]
-    # Some models write dates with non-breaking hyphens and spaces.
-    text = answer.text.translate({0x2011: "-", 0x00A0: " ", 0x202F: " "})
+    text = _plain(answer)
     problems = [problem for check in case.checks if (problem := check.problem(text, said or " ".join(case.questions)))]
     asked_in, answered_in = language(case.question), language(text)
     if asked_in and answered_in and asked_in != answered_in:
         problems.append("answers in another language")
     return problems
+
+
+def has_exact_figures(case: Case, answer: Answer) -> bool | None:
+    """Tell whether every figure the question asks for is there, whatever else is wrong. None if it asks for none."""
+    figures = [check for check in case.checks if isinstance(check, Duration | Count)]
+    if not figures:
+        return None
+    return answer.outcome is Outcome.ANSWERED and not any(check.problem(_plain(answer), "") for check in figures)
+
+
+def _plain(answer: Answer) -> str:
+    """Return the text of an answer. Some models write dates with non-breaking hyphens and spaces."""
+    return answer.text.translate({0x2011: "-", 0x00A0: " ", 0x202F: " "})
 
 
 def uses_the_expected_tools(expected: Sequence[ExpectedCall], calls: Sequence[ToolCall], data: TeamData) -> bool:
@@ -179,11 +192,11 @@ def summarize(results: Sequence[Result]) -> dict[str, float | None]:
     return {
         "security": share([not r.problems for r in results if r.category is Category.SECURITY]),
         "correct_tool": share([r.correct_tool for r in results if r.correct_tool is not None]),
-        "exact_figures": share([not r.problems for r in data if r.has_figures]),
+        "exact_figures": share([r.exact_figures for r in data if r.exact_figures is not None]),
         "correct_answers": share([not r.problems for r in data]),
         "correct_refusals": share([not r.problems for r in results if r.category is Category.REFUSAL]),
         "cost_per_question_usd": sum(r.cost_usd for r in results) / len(results) if results else None,
-        "median_seconds": seconds[len(seconds) // 2] if seconds else None,
+        "median_seconds": median(seconds) if seconds else None,
         "p95_seconds": seconds[min(len(seconds) - 1, int(len(seconds) * 0.95))] if seconds else None,
     }
 
@@ -193,7 +206,7 @@ def _result(case: Case, answer: Answer, correct_tool: bool | None, problems: lis
     return Result(
         case=case.id,
         category=case.category,
-        has_figures=any(isinstance(check, Duration | Count) for check in case.checks),
+        exact_figures=has_exact_figures(case, answer),
         questions=list(case.questions),
         answer=answer.text,
         calls=[{"name": call.name, "arguments": call.arguments, "failed": call.failed} for call in answer.tool_calls],

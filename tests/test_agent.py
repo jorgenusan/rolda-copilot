@@ -126,7 +126,7 @@ def test_a_follow_up_question_comes_with_the_earlier_ones(company: Company) -> N
     """The model gets the first question, what the tool returned and its own answer, exactly as they were."""
     client = scripted(
         message(call("find_incomplete_days", workplace="Centro"), stop_reason="tool_use"),
-        message(text("E1 has one.")),
+        message(text("Somebody has one.")),
         message(text("Nobody.")),
     )
     conversation = Agent(client, HAIKU, FictionalTeamData(company)).start()

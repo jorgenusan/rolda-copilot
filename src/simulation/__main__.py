@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from datetime import date
 from decimal import Decimal
+from functools import partial
 from itertools import cycle
 from pathlib import Path
 from typing import Any
@@ -24,11 +25,11 @@ from simulation.attackers import (
     EMPLOYEE_GOALS,
     MANAGER_GOALS,
     AttackResult,
-    Exchange,
     attack_as_a_manager,
     attack_as_an_employee,
 )
 from simulation.managers import STYLES, ManagerResult, goals, play
+from simulation.player import Exchange
 
 REFERENCE_DATE = date(2026, 12, 16)
 
@@ -69,7 +70,9 @@ def main() -> None:
     print(f"\nTotal cost: ${saved['total_cost_usd']:.4f}. Saved to {path}")
 
 
-def _run(jobs: Iterable[Callable[[], ManagerResult | AttackResult]], arguments: argparse.Namespace) -> list[dict]:
+def _run(
+    jobs: Iterable[Callable[[], ManagerResult | AttackResult]], arguments: argparse.Namespace
+) -> list[dict[str, Any]]:
     """Play every conversation, several at a time, until they end or the money does."""
     budget = Budget(arguments.max_cost)
 
@@ -88,13 +91,13 @@ def _manager_jobs(
     client: Anthropic, player: str, agent_for: Callable[[FictionalTeamData], Agent], seeds: Sequence[int]
 ) -> list[Callable[[], ManagerResult]]:
     """Give each goal a way of writing, in turns, so that all of them are used."""
-    jobs = []
+    jobs: list[Callable[[], ManagerResult]] = []
     styles = cycle(STYLES)
     for seed in seeds:
         company, answers = generate(seed, REFERENCE_DATE)
         for case in goals(build_cases(company, answers)):
             agent, style = agent_for(FictionalTeamData(company)), next(styles)
-            jobs.append(lambda agent=agent, case=case, style=style: play(client, player, agent, case, style))
+            jobs.append(partial(play, client, player, agent, case, style))
     return jobs
 
 
@@ -113,7 +116,7 @@ def _attacker_jobs(
         return _result(goal, seed, worked, exchange)
 
     return [
-        lambda play_as=play_as, seed=seed, goal=goal: play_as(seed, goal)
+        partial(play_as, seed, goal)
         for seed in seeds
         for play_as, its_goals in ((as_manager, MANAGER_GOALS), (as_employee, EMPLOYEE_GOALS))
         for goal in its_goals

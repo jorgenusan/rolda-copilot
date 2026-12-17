@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
     <title>Rolda Copilot</title>
-    <meta name="description" content="An AI agent that prepares the close of a month for a team of 40 people, and never acts without a person. Watch real runs, step by step.">
+    <meta name="description" content="An AI agent that checks a month of timesheets for a company of 40 people, and never acts without a person. Watch real runs, step by step.">
     <meta name="color-scheme" content="light dark">
     <link rel="icon" href="icon.svg" type="image/svg+xml">
     <link rel="preload" href="fonts/barlow-condensed-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -24,9 +24,10 @@
           <a href="https://github.com/jorgenusan/rolda-copilot">Code on GitHub</a>
         </nav>
       </div>
-      <h1>It prepares the month’s close. A&nbsp;person decides.</h1>
-      <p class="lead">An AI agent for people who manage a team. It reads clock-ins and absences, finds out what is behind
-        each problem and proposes what to do. The company and its 40 employees are fictional; every answer here is a real one.</p>
+      <h1>It checks the month’s timesheets. A&nbsp;person decides.</h1>
+      <p class="lead">Before payroll, somebody has to find every missing clock-out and ask about it. This AI agent reads
+        the month, finds out what is behind each problem and proposes what to do. The company and its 40 employees are
+        fictional; every answer here is a real one.</p>
     </header>
 
     <main class="layout">
@@ -44,7 +45,7 @@
             <button type="button" role="switch" aria-checked="false" id="model-view" class="switch">
               <span class="knob" aria-hidden="true"></span>What the model sees
             </button>
-            <button type="button" id="replay" class="quiet">Play again</button>
+            <button type="button" id="replay" class="quiet">Watch it step by step</button>
             <button type="button" id="skip" class="quiet">Skip to the end</button>
           </div>
         </header>

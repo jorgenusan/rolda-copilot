@@ -2,6 +2,7 @@
 
 import re
 import unicodedata
+from calendar import day_name, month_name
 from collections import defaultdict
 from collections.abc import Collection, Mapping
 
@@ -9,6 +10,10 @@ from collections.abc import Collection, Mapping
 EVERYDAY_WORDS = frozenset(
     ("alba", "blanca", "clara", "consuelo", "luz", "mar", "marina", "paz", "pilar", "rosa", "sol", "tomas", "victoria")
 )
+
+_CAPITALISED = re.compile(r" ([^\W\d_]{2,})")
+# English writes them like a surname: "Did Marcos Monday's shift..."
+_NOT_SURNAMES = frozenset(word.lower() for word in (*day_name, *month_name) if word)
 
 
 class Names:
@@ -60,7 +65,8 @@ class Names:
         """Replace names with codes, whatever their accents: the first name, alone or with any of the surnames.
 
         A first name that several people share becomes all their codes, so the model can ask which one. A surname on its
-        own is left as it is: many are everyday words.
+        own is left as it is: many are everyday words. So is a first name with somebody else's surname: if Marcos Rey is
+        on the team, "Marcos Díaz" is another person, and answering about Marcos Rey would be a mistake.
         """
         if not self._words:
             return text
@@ -73,7 +79,10 @@ class Names:
             found, length = self._who(first, rest)
             stop = match.start() + _end_of_words(match.group(), length)
             written = text[match.start() : stop]
-            codes = found if self._team.issuperset(found) else [self._code(written)]
+            on_the_team = self._team.issuperset(found)
+            if on_the_team and length == 1 and _starts_with_a_surname(text[stop:]):
+                continue
+            codes = found if on_the_team else [self._code(written)]
             pieces += [text[end : match.start()], " or ".join(codes)]
             end = stop
         return "".join([*pieces, text[end:]])
@@ -97,6 +106,12 @@ class Names:
 def _alternatives(people: list[tuple[str, frozenset[str]]]) -> set[str]:
     """List the words that can follow a first name. A pattern that never matches stands for none."""
     return {re.escape(word) for _, words in people for word in words} or {"(?!)"}
+
+
+def _starts_with_a_surname(text: str) -> bool:
+    """Tell whether what follows a first name is another word with a capital letter. In capitals nothing can be told."""
+    match = _CAPITALISED.match(text)
+    return bool(match and match[1].istitle() and match[1].lower() not in _NOT_SURNAMES)
 
 
 def _end_of_words(text: str, count: int) -> int:
