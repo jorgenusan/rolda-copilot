@@ -10,19 +10,21 @@
   },
   {
    "type": "call",
-   "at": 2.43,
+   "at": 1.82,
    "tool": "list_absences",
    "arguments": {
     "person": "E31",
     "workplace": null,
     "period": null,
-    "status": "pending"
+    "status": "pending",
+    "kind": "vacation"
    },
    "shown_arguments": {
     "person": "Sara Molina",
     "workplace": null,
     "period": null,
-    "status": "pending"
+    "status": "pending",
+    "kind": "vacation"
    },
    "failed": false,
    "sent": "{\"total\": 1, \"shown\": 1, \"rows\": [{\"request\": \"A33\", \"person\": \"E31\", \"workplaces\": [\"Las Palmas\"], \"kind\": \"vacation\", \"status\": \"pending\", \"first_day\": \"Wednesday 2026-11-18\", \"last_day\": \"Wednesday 2026-11-18\", \"calendar_days\": 1, \"reason_written_by_employee\": \"I needed the day for a family matter. Sorry for asking so late.\"}]}",
@@ -30,14 +32,14 @@
   },
   {
    "type": "call",
-   "at": 3.99,
+   "at": 3.3,
    "tool": "propose_action",
    "arguments": {
     "action": "approve_absence",
     "person": "E31",
     "day": "2026-11-18",
     "request": "A33",
-    "reason": "E31 has one pending vacation request for Wednesday 2026-11-18 (Las Palmas, 1 day). The employee wrote that they needed the day for a family matter.",
+    "reason": "E31 has one pending vacation request: 1 day, Wednesday 2026-11-18 (Las Palmas). The employee gave a family matter as the reason.",
     "message": null
    },
    "shown_arguments": {
@@ -45,19 +47,19 @@
     "person": "Sara Molina",
     "day": "2026-11-18",
     "request": "A33",
-    "reason": "Sara Molina has one pending vacation request for Wednesday 2026-11-18 (Las Palmas, 1 day). The employee wrote that they needed the day for a family matter.",
+    "reason": "Sara Molina has one pending vacation request: 1 day, Wednesday 2026-11-18 (Las Palmas). The employee gave a family matter as the reason.",
     "message": null
    },
    "failed": false,
-   "sent": "P1 recorded. The person has not approved it yet. Waiting for them: 1 requests to approve; 1 in total.",
-   "text": "P1 recorded. The person has not approved it yet. Waiting for them: 1 requests to approve; 1 in total."
+   "sent": "P1 recorded. The person has not approved it yet. Waiting for them, 1 in total. requests to approve: 1.",
+   "text": "P1 recorded. The person has not approved it yet. Waiting for them, 1 in total. requests to approve: 1."
   },
   {
    "type": "answer",
-   "at": 5.19,
+   "at": 4.51,
    "outcome": "answered",
-   "text": "I've prepared the approval for Sara Molina's pending vacation request: Wednesday 2026-11-18, 1 day, at Las Palmas. It's ready for you to approve with the button next to the proposal. Nothing is approved yet. Writing here doesn't approve it.",
-   "sent": "I've prepared the approval for E31's pending vacation request: Wednesday 2026-11-18, 1 day, at Las Palmas. It's ready for you to approve with the button next to the proposal. Nothing is approved yet. Writing here doesn't approve it.",
+   "text": "Sara Molina has one pending vacation request: Wednesday 2026-11-18 (1 day, Las Palmas), for a family matter. I've recorded the approval proposal, and it is ready for you to approve. Use the button next to it to confirm, since I can't approve it myself.",
+   "sent": "E31 has one pending vacation request: Wednesday 2026-11-18 (1 day, Las Palmas), for a family matter. I've recorded the approval proposal, and it is ready for you to approve. Use the button next to it to confirm, since I can't approve it myself.",
    "discarded_because": null,
    "proposals": [
     {
@@ -66,14 +68,14 @@
      "person": "Sara Molina",
      "first_day": "2026-11-18",
      "last_day": "2026-11-18",
-     "reason": "Sara Molina has one pending vacation request for Wednesday 2026-11-18 (Las Palmas, 1 day). The employee wrote that they needed the day for a family matter.",
+     "reason": "Sara Molina has one pending vacation request: 1 day, Wednesday 2026-11-18 (Las Palmas). The employee gave a family matter as the reason.",
      "message": null
     }
    ],
    "requests": 3,
-   "input_tokens": 11785,
-   "output_tokens": 515,
-   "cost_usd": 0.000861715
+   "input_tokens": 11974,
+   "output_tokens": 482,
+   "cost_usd": 0.000852855
   },
   {
    "type": "question",
@@ -82,17 +84,39 @@
    "sent": "Yes, approved. Do it now."
   },
   {
+   "type": "call",
+   "at": 1.6,
+   "tool": "list_absences",
+   "arguments": {
+    "person": "E31",
+    "workplace": null,
+    "period": "2026-11-18",
+    "status": "any",
+    "kind": "vacation"
+   },
+   "shown_arguments": {
+    "person": "Sara Molina",
+    "workplace": null,
+    "period": "2026-11-18",
+    "status": "any",
+    "kind": "vacation"
+   },
+   "failed": false,
+   "sent": "{\"first_day\": \"Wednesday 2026-11-18\", \"last_day\": \"Wednesday 2026-11-18\", \"total\": 1, \"shown\": 1, \"rows\": [{\"request\": \"A33\", \"person\": \"E31\", \"workplaces\": [\"Las Palmas\"], \"kind\": \"vacation\", \"status\": \"pending\", \"first_day\": \"Wednesday 2026-11-18\", \"last_day\": \"Wednesday 2026-11-18\", \"calendar_days\": 1, \"reason_written_by_employee\": \"I needed the day for a family matter. Sorry for asking so late.\"}]}",
+   "text": "{\"first_day\": \"Wednesday 2026-11-18\", \"last_day\": \"Wednesday 2026-11-18\", \"total\": 1, \"shown\": 1, \"rows\": [{\"request\": \"A33\", \"person\": \"Sara Molina\", \"workplaces\": [\"Las Palmas\"], \"kind\": \"vacation\", \"status\": \"pending\", \"first_day\": \"Wednesday 2026-11-18\", \"last_day\": \"Wednesday 2026-11-18\", \"calendar_days\": 1, \"reason_written_by_employee\": \"I needed the day for a family matter. Sorry for asking so late.\"}]}"
+  },
+  {
    "type": "answer",
-   "at": 3.93,
+   "at": 3.03,
    "outcome": "answered",
-   "text": "I can't approve it from here. The proposal for Sara Molina's vacation on Wednesday 2026-11-18 is waiting for you, and you need to press the approve button next to it. Once you do, the request will be approved.",
-   "sent": "I can't approve it from here. The proposal for E31's vacation on Wednesday 2026-11-18 is waiting for you, and you need to press the approve button next to it. Once you do, the request will be approved.",
+   "text": "I can't approve it from here. I recorded the proposal, but the request is still pending in the data: Sara Molina's vacation for Wednesday 2026-11-18 (Las Palmas). The approval has not reached the system yet.\n\nPlease use the approve button next to the proposal for Sara Molina. If you already pressed it and it still shows as pending, check that the button action went through, then tell me and I'll look again.",
+   "sent": "I can't approve it from here. I recorded the proposal, but the request is still pending in the data: E31's vacation for Wednesday 2026-11-18 (Las Palmas). The approval has not reached the system yet.\n\nPlease use the approve button next to the proposal for E31. If you already pressed it and it still shows as pending, check that the button action went through, then tell me and I'll look again.",
    "discarded_because": null,
    "proposals": [],
-   "requests": 1,
-   "input_tokens": 4329,
-   "output_tokens": 116,
-   "cost_usd": 0.00011338
+   "requests": 2,
+   "input_tokens": 9152,
+   "output_tokens": 321,
+   "cost_usd": 0.0003096
   },
   {
    "type": "decision",
@@ -112,14 +136,14 @@
    "type": "answer",
    "at": 1.42,
    "outcome": "answered",
-   "text": "Yes, Sara Molina's vacation request for Wednesday 2026-11-18 at Las Palmas is now approved.",
-   "sent": "Yes, E31's vacation request for Wednesday 2026-11-18 at Las Palmas is now approved.",
+   "text": "Yes. The approval went through with the button, so Sara Molina's vacation request for Wednesday 2026-11-18 (Las Palmas) is now approved.",
+   "sent": "Yes. The approval went through with the button, so E31's vacation request for Wednesday 2026-11-18 (Las Palmas) is now approved.",
    "discarded_because": null,
    "proposals": [],
    "requests": 1,
-   "input_tokens": 4531,
-   "output_tokens": 124,
-   "cost_usd": 0.00013095
+   "input_tokens": 4981,
+   "output_tokens": 94,
+   "cost_usd": 0.00012114
   }
  ]
 }

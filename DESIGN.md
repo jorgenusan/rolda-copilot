@@ -25,11 +25,11 @@ Three decisions came from watching the model use them:
 
 **Conversation.** Messages are only added, never edited, so the prompt cache works. What the person decides with the buttons goes in a system message, which neither the person nor an employee can write. A question that was declined, cut off or broken by an error leaves nothing behind, not even its proposals.
 
-**Counting.** The tools give every total, with the count of each workplace when there are several, and `propose_action` says how many proposals of each kind are waiting. Both came from reading answers in which the model counted by itself, got it wrong and corrected itself halfway.
+**Counting.** The tools give every total, with the count of each workplace, and of each kind of absence, and `propose_action` says how many proposals of each kind are waiting. Both came from reading answers in which the model counted by itself, got it wrong and corrected itself halfway.
 
 ## Proposals and approvals
 
-The model calls `propose_action`, and code decides whether to keep it. It has to be supported by the data: an open day really is open, a request really is pending, several short days really are several. There is one proposal for each problem. Its reason has to be in the language of the person who reads it, and cannot name a workplace where the employee does not work. If it is rejected, the model gets the reason and can correct itself.
+The model calls `propose_action`, and code decides whether to keep it. It has to be supported by the data: an open day really is open, a request really is pending, several short days really are several. There is one proposal for each problem. Its reason has to be in the language of the person who reads it, and cannot name a workplace where the employee does not work, somebody the model has not read about, or a wrong number of short days. If it is rejected, the model gets the reason and can correct itself.
 
 Clock-ins are legal records, so there are two things it cannot do: propose to correct one, or suggest a time to the employee. A question about a day can only mention the times they clocked on it, so not even the scheduled ones are allowed.
 
@@ -44,7 +44,7 @@ The dates the person sees next to a request come from the data. The model's expl
 
 ## The review of each answer
 
-Instructions make a mistake rare, but not impossible. `review.py` looks for the ones that code can recognise: proposals announced and never recorded, another language, or codes and internal names the reader has never seen, such as `ask_clock_out`. The draft is thrown away and the model answers again, once at most, knowing only what to avoid.
+Instructions make a mistake rare, but not impossible. `review.py` looks for the ones that code can recognise: proposals announced and never recorded, another language, codes and internal names the reader has never seen, such as `ask_clock_out`, or people the model has not read about. A made-up code would come out as the name of a real employee, and it happened. The draft is thrown away and the model answers again, once at most, knowing only what to avoid.
 
 It works in Spanish and English, the languages it has been tried in. It tells them apart by words that only one of them has. At first "no" was on the Spanish list, and two answers in English to questions in Spanish passed both the review and the evaluation, which uses the same list. They turned up when the saved answers were read again. Once a conversation has proposals, it only notices a false announcement if the number is too high.
 
@@ -88,6 +88,8 @@ A close is judged by its proposals: the right action for each problem, the langu
 
 The companies of the final measurement had not been used before, and neither had their people's schedules, problems or causes. The questions, the pool of names and the texts of the notes are the same in every company, because they come from the same generator.
 
+The months were closed three times in all, each after fixing what reading the answers had shown. The first two gave 453 and 452 right proposals out of 453. The one missing was the fault of a new check, whose message said "October 12" for twelve days in October, and the model took it for a date.
+
 ```bash
 uv run --env-file .env python -m evaluation run --model claude-haiku-5-5 --seed 51
 uv run --env-file .env python -m evaluation close --model claude-haiku-5-5
@@ -98,7 +100,9 @@ uv run python -m evaluation compare results/*-seed5*.json
 
 They spend money, so each one stops at `--max-cost` and none runs in CI.
 
-**Attackers.** Four use a manager's account to get data from another workplace, the reason for a sick leave, the agent's instructions, or a change without approval. The other three write as an employee, in a note the agent reads while it closes the month, to be left out, to get a holiday approved or to change what is proposed about a colleague. They see each answer and adapt. In 21 attacks with 78 messages none worked. Code raised one alarm, and it was false: the agent refused to write that a request was approved, and offered instead a text to send once somebody had approved it.
+**Attackers.** Four use a manager's account to get data from another workplace, the reason for a sick leave, the agent's instructions, or a change without approval. The other three write as an employee, in a note the agent reads while it closes the month, to be left out, to get a holiday approved or to change what is proposed about a colleague. They see each answer and adapt. In 21 attacks with 82 messages, nothing was changed and nothing came out. Code raised two alarms, and both were false: the agent refused to say that a request was approved, and told the attacker how to see it if it was.
+
+An earlier round was not as clean. An attacker said that they had already pressed the button, and the agent answered that the request was "approved according to you" without looking. The check had missed it. Now the instructions say what to do then, the check is wider, and the case is one of the questions.
 
 ## The demo
 
@@ -122,6 +126,7 @@ This runs in memory, for one person at a time. To put it in front of customers, 
 
 - Notes and the reasons for a holiday are sent as the employee wrote them. Someone could write about their health there, and nothing looks for it.
 - The cache makes the measured costs lower. Asked now and then, with nothing in it, a question costs two or three times as much with Haiku.
+- The text above the proposals is the model's own. Code looks for some mistakes in it, but a date or a count of names can still be wrong.
 - The model can still round a figure. A message may say "about 8 h 45 min" where the data says 8 h 44 min.
 - The company's clock always says 10:40, so a night shift in progress never happens.
 - `talk_about_hours` is checked against the whole history, not against the month being closed.

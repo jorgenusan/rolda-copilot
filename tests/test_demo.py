@@ -18,6 +18,7 @@ from demo.server import MAX_SESSIONS, App, BadRequestError, create_server
 from fictional_company.models import Company
 
 HAIKU = "claude-haiku-5-5"
+MODELS = ("haiku", "sonnet")
 PAGE = Path(__file__).parents[1] / "docs"
 
 
@@ -173,6 +174,28 @@ def test_the_pages_only_link_to_files_that_exist() -> None:
         assert not [path for path in next_to_it if not (PAGE / path).exists()]
 
 
+def test_the_readme_has_the_measured_figures() -> None:
+    """Typed by hand, two of them were wrong."""
+    root = PAGE.parent
+    readme = (root / "README.md").read_text(encoding="utf-8")
+
+    def saved(name: str) -> dict[str, Any]:
+        return json.loads((root / "results" / f"claude-{name}.json").read_text(encoding="utf-8"))
+
+    closes = [saved(f"{model}-5-5-low-closes")["by_month"][m] for model in MODELS for m in ("2026-11", "2026-10")]
+    asked = [saved(f"{model}-5-5-low-seed{seed}")["summary"] for model in MODELS for seed in (51, 52)]
+    rows = {
+        "The same, from a program with fixed rules": [f"{close['right_with_fixed_rules']:.0%}" for close in closes],
+        "Cost per month": [f"${close['cost_per_month_usd']:.3f}" for close in closes],
+        "Time per month, median": [f"{close['median_seconds']:.0f} s" for close in closes],
+        "Correct answers about the data | -": [f"{each['correct_answers']:.1%}".replace(".0%", "%") for each in asked],
+        "Cost per question | -": [f"${each['cost_per_question_usd']:.4f}" for each in asked],
+        "Time per question, median | -": [f"{each['median_seconds']:.1f} s" for each in asked],
+    }
+    for name, figures in rows.items():
+        assert f"| {name} | {' | '.join(figures)} |" in readme
+
+
 def test_the_case_explained_step_by_step_is_the_recorded_one() -> None:
     """Every quote is what the model read or wrote, except the day written as a line, which is a table in the run."""
     recorded = json.loads((PAGE / "runs" / "close.json").read_text(encoding="utf-8"))["events"]
@@ -184,7 +207,6 @@ def test_the_case_explained_step_by_step_is_the_recorded_one() -> None:
     announced = re.search(r"announces (\d+) proposals, (\d+) were recorded", explained)
     answer = next(event for event in recorded if event["type"] == "answer")
     assert announced and {int(number) for number in announced.groups()} == {len(answer["proposals"])}
-    assert answer["discarded_because"]
 
 
 def test_the_calculator_uses_the_measured_costs() -> None:

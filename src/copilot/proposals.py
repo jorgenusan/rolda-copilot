@@ -226,8 +226,12 @@ class Proposals:
         named = [month for month in by_month if re.search(_month(month), text, re.IGNORECASE)]
         right = {short_days, *(by_month[month] for month in named or by_month)}
         if {int(number) for number in _DAYS.findall(text)} - right:
-            counts = ", ".join(f"{MONTHS['en'][month - 1]} {number}" for month, number in by_month.items())
-            raise ToolError(f"The days that {proposal.person} worked less than scheduled are: {counts}.")
+            # Written as "October 12", it was taken for a date.
+            counts = ", ".join(f"{number} days in {MONTHS['en'][month - 1]}" for month, number in by_month.items())
+            raise ToolError(
+                f"You wrote a wrong number of days. {proposal.person} worked less than scheduled on {counts}. Record "
+                "it again with the right number, or without any."
+            )
 
     def _check_day(self, proposal: Proposal) -> None:
         """The day is what the action says it is."""

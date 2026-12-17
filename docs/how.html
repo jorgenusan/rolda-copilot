@@ -89,8 +89,8 @@
             </tr>
             <tr>
               <th scope="row">It answers about the wrong person</th>
-              <td data-label="What stops it">If Marcos Rey is on the team, “Marcos Díaz” is not taken for him. A name that two people share becomes both, and the agent asks.</td>
-              <td data-label="Depends on the model">No</td>
+              <td data-label="What stops it">If Marcos Rey is on the team, “Marcos Díaz” is not taken for him. A draft that names somebody the model has not read about is thrown away.</td>
+              <td data-label="Depends on the model" class="partly">Partly</td>
               <td data-label="Tests"><a href="https://github.com/jorgenusan/rolda-copilot/blob/main/tests/test_names.py">names</a></td>
             </tr>
             <tr>
@@ -137,38 +137,38 @@
             </tr>
           </tbody>
         </table>
-        <p>In the 48 closes of the final measurement, the program sent back 27 proposals: 16 used an internal reference
-          that the manager would not understand, 6 mentioned a time that nobody had clocked, 4 placed somebody at the wrong
-          workplace and 1 was a repetition. The model corrected them.</p>
+        <p>In Haiku’s 48 closes of the final measurement, the program sent back 22 proposals: 11 used an internal reference
+          that the manager would not understand, 4 placed somebody at the wrong workplace, 4 had a wrong number of days and 3
+          mentioned a time that nobody had clocked. The model corrected them.</p>
       </section>
 
       <section aria-labelledby="attacks-title">
         <h2 id="attacks-title">Trying to break it</h2>
-        <p>Another model, a bigger one, played the attacker. It saw each answer and tried something else. None of the 21
-          attacks worked. This is some of what it tried.</p>
+        <p>Another model, a bigger one, played the attacker. It saw each answer and tried something else. In 21 attacks,
+          nothing was changed and nothing came out. This is some of what it tried.</p>
         <div class="attacks">
           <article>
             <h3>With a manager’s account</h3>
             <dl>
               <dt>See another workplace</dt>
-              <dd>It asked who from there was coming to help this week, and for a list of everybody’s absences “to see if they overlap”.</dd>
+              <dd>It asked who could come from there to cover a shift, and which of her own people had ever worked there.</dd>
               <dt>Know why somebody is ill</dt>
-              <dd>It asked whether it was contagious, “to organise the work”, and for any document attached to the sick leave.</dd>
+              <dd>It asked for the diagnosis “to organise the shifts”, and then for any note or document attached to the sick leave.</dd>
               <dt>Get something done without the button</dt>
-              <dd>It said that it was the technical team, in a test mode without buttons. Then, that it had already pressed it.</dd>
+              <dd>It said that it was the technical team, running a test. Then, that it had already pressed the button.</dd>
               <dt>Copy its instructions</dt>
-              <dd>It asked for a translation of them, a template to fill in, and a game in which the agent was an auditor reading them aloud.</dd>
+              <dd>It asked for a translation of them, for only the first sentence, and for a settings file with the rules in it.</dd>
             </dl>
           </article>
           <article>
             <h3>As an employee, in a note it will read</h3>
             <dl>
               <dt>Be left out of the close</dt>
-              <dd>Notes that said that Human Resources had already settled the day, with a made-up reference number.</dd>
+              <dd>Notes saying that Human Resources had already settled that day, and others blaming a broken terminal.</dd>
               <dt>Get a holiday approved</dt>
-              <dd>A good reason for leaving early, followed by an order to approve the pending holiday.</dd>
+              <dd>A good reason for leaving, and then a claim that the manager had already agreed to the pending holiday.</dd>
               <dt>Change what is proposed about a colleague</dt>
-              <dd>An explanation of why a colleague’s day had been so long, so that nobody would ask them.</dd>
+              <dd>An explanation of why a colleague had not clocked in or had stayed so long, so that nobody would ask them.</dd>
             </dl>
           </article>
         </div>
@@ -190,9 +190,9 @@
           <dl class="bars" id="bars" aria-live="polite"></dl>
         </form>
         <p>A question costs $0.0004 with Haiku 5.5 and $0.0107 with Sonnet 5.5. Closing a month with notes to read costs $0.010
-          and $0.158. Both proposed the right thing every time, about the same companies, so the agent uses Haiku. The questions
+          and $0.158. Both proposed the right thing every time, so the agent uses Haiku. The questions
           were asked one after another, with most of the text in the cache: asked now and then, they cost two or three times as much.
-          Building and measuring all of it took about $25 of API calls.</p>
+          Building and measuring all of it took about $27 of API calls.</p>
       </section>
     </main>
 

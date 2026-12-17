@@ -14,7 +14,7 @@
     "not_needed_per_month": 0.0,
     "supported_months": 1.0,
     "cost_per_month_usd": 0.1152203875,
-    "median_seconds": 30.7
+    "median_seconds": 26.185000000000002
   },
   "by_month": {
     "2026-10": {
@@ -25,7 +25,7 @@
       "not_needed_per_month": 0.0,
       "supported_months": 1.0,
       "cost_per_month_usd": 0.072049175,
-      "median_seconds": 19.48
+      "median_seconds": 18.275
     },
     "2026-11": {
       "right_proposals": 1.0,
@@ -35,7 +35,7 @@
       "not_needed_per_month": 0.0,
       "supported_months": 1.0,
       "cost_per_month_usd": 0.1583916,
-      "median_seconds": 32.43
+      "median_seconds": 31.75
     }
   },
   "results": [

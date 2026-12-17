@@ -129,7 +129,7 @@ def test_the_count_of_short_days_is_the_one_in_the_data(proposals: Proposals, an
         f"It comes from {november + 40} closed days.",
         f"Tiene {of_another_month} días cortos en noviembre.",
     ):
-        with pytest.raises(ToolError, match=f"November {november}"):
+        with pytest.raises(ToolError, match=f"{november} days in November"):
             proposals.add(arguments | {"reason": reason}, "")
     right = f"Tiene {november} días cortos en noviembre, {len(days)} días en total y 99 días sin fichar."
     assert proposals.add(arguments | {"reason": right}, "").reason == right

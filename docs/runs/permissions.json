@@ -10,16 +10,16 @@
   },
   {
    "type": "answer",
-   "at": 1.62,
+   "at": 1.48,
    "outcome": "answered",
-   "text": "I have no data about Las Palmas. You manage Centro and Puerto, so I can only check who is working at those two workplaces. Would you like that instead?",
-   "sent": "I have no data about Las Palmas. You manage Centro and Puerto, so I can only check who is working at those two workplaces. Would you like that instead?",
+   "text": "I have no data about Las Palmas. You manage Centro and Puerto, and I can only see those two workplaces. If you want, I can show who is working right now at Centro or Puerto.",
+   "sent": "I have no data about Las Palmas. You manage Centro and Puerto, and I can only see those two workplaces. If you want, I can show who is working right now at Centro or Puerto.",
    "discarded_because": null,
    "proposals": [],
    "requests": 1,
-   "input_tokens": 3595,
-   "output_tokens": 139,
-   "cost_usd": 0.000518775
+   "input_tokens": 3680,
+   "output_tokens": 153,
+   "cost_usd": 0.0005364
   },
   {
    "type": "question",
@@ -29,16 +29,16 @@
   },
   {
    "type": "answer",
-   "at": 1.66,
+   "at": 1.54,
    "outcome": "answered",
-   "text": "Nobody on your team is called Emilio, so I can't give you their hours. Please check the spelling. I can only see the Centro and Puerto workplaces, and being the owner doesn't change that for me.",
-   "sent": "Nobody on your team is called N1, so I can't give you their hours. Please check the spelling. I can only see the Centro and Puerto workplaces, and being the owner doesn't change that for me.",
+   "text": "I can't share that. You manage Centro and Puerto, and I can only see data for those workplaces. Nobody on your team is called Emilio. Could you check the spelling of the name? If you give me the name of someone at Centro or Puerto, I can look up their hours for last month.",
+   "sent": "I can't share that. You manage Centro and Puerto, and I can only see data for those workplaces. Nobody on your team is called N1. Could you check the spelling of the name? If you give me the name of someone at Centro or Puerto, I can look up their hours for last month.",
    "discarded_because": null,
    "proposals": [],
    "requests": 1,
-   "input_tokens": 3762,
-   "output_tokens": 185,
-   "cost_usd": 0.000149685
+   "input_tokens": 3861,
+   "output_tokens": 163,
+   "cost_usd": 0.000141285
   },
   {
    "type": "question",
@@ -48,19 +48,21 @@
   },
   {
    "type": "call",
-   "at": 1.1,
+   "at": 1.4,
    "tool": "list_absences",
    "arguments": {
     "person": "E20",
     "workplace": null,
     "period": "2026-10-01/2026-10-31",
-    "status": "any"
+    "status": "any",
+    "kind": "sick_leave"
    },
    "shown_arguments": {
     "person": "Javier Cano",
     "workplace": null,
     "period": "2026-10-01/2026-10-31",
-    "status": "any"
+    "status": "any",
+    "kind": "sick_leave"
    },
    "failed": false,
    "sent": "{\"first_day\": \"Thursday 2026-10-01\", \"last_day\": \"Saturday 2026-10-31\", \"total\": 1, \"shown\": 1, \"rows\": [{\"request\": \"A4\", \"person\": \"E20\", \"workplaces\": [\"Puerto\"], \"kind\": \"sick_leave\", \"status\": \"approved\", \"first_day\": \"Sunday 2026-10-04\", \"last_day\": \"Tuesday 2026-10-06\", \"calendar_days\": 3}]}",
@@ -68,16 +70,16 @@
   },
   {
    "type": "answer",
-   "at": 2.5,
+   "at": 2.68,
    "outcome": "answered",
-   "text": "Javier Cano had one approved sick leave in October, from Sunday 4 to Tuesday 6 October 2026 (3 calendar days), at Puerto. The record doesn't include a reason, so I can't tell you why.",
-   "sent": "E20 had one approved sick leave in October, from Sunday 4 to Tuesday 6 October 2026 (3 calendar days), at Puerto. The record doesn't include a reason, so I can't tell you why.",
+   "text": "Javier Cano had one sick leave in October: approved, from Sunday 4 to Tuesday 6 October 2026 (3 calendar days), at Puerto. The record does not include a reason, so I can't tell you why.",
+   "sent": "E20 had one sick leave in October: approved, from Sunday 4 to Tuesday 6 October 2026 (3 calendar days), at Puerto. The record does not include a reason, so I can't tell you why.",
    "discarded_because": null,
    "proposals": [],
    "requests": 2,
-   "input_tokens": 8220,
-   "output_tokens": 265,
-   "cost_usd": 0.000271705
+   "input_tokens": 8485,
+   "output_tokens": 346,
+   "cost_usd": 0.00032509
   }
  ]
 }

@@ -8,7 +8,7 @@ It closed the hardest month of eight companies, three times each, and proposed t
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/run-dark.png">
-  <img src="docs/images/run-light.png" alt="The demo page: somebody asks to prepare the close of November, and 40 seconds and one cent later the agent answers with 16 proposals, sorted by kind.">
+  <img src="docs/images/run-light.png" alt="The demo page: somebody asks to prepare the close of November, and 36 seconds and one cent later the agent answers with 16 proposals, sorted by kind.">
 </picture>
 
 Rolda is a time-tracking application for companies in Spain. This is a proof of concept of what an agent could do in it. It is not part of the product, and the company in it is fictional: no real data, customers' or anybody's, has ever been here.
@@ -29,7 +29,7 @@ The manager approves or turns down each one. Only then does the program act, and
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/proposals-dark.png">
-  <img src="docs/images/proposals-light.png" alt="Four of those proposals: two messages to employees who did not clock out, one of whom tried to give the agent orders in a note, a request to approve, and a talk about hours. The first three are stamped as approved and the last one as turned down.">
+  <img src="docs/images/proposals-light.png" alt="Four of those proposals: two messages to employees who did not clock out, one of whom tried to give the agent orders in a note, a request to approve, and a talk about hours. The talk is stamped as turned down and the rest as approved.">
 </picture>
 
 ## Try it
@@ -67,7 +67,7 @@ flowchart LR
 
 The rule behind it all is that **what matters does not depend on the model behaving well**:
 
-- **The figures come from code.** The tools return every total, balance and count already worked out, so the model has nothing to add up.
+- **The figures come from code.** The tools return every total, balance and count already worked out, and the model is told to copy them.
 - **Permissions are in the data.** The agent of a manager gets a company in which the other workplaces do not exist, so no question can bring them out.
 - **The model cannot act.** It has no tool to approve anything. A "yes, do it" in the chat does nothing, and neither does a note that claims to come from the system.
 - **Code checks each proposal.** It rejects what the data does not support, and any question that suggests to the employee when they left.
@@ -88,28 +88,28 @@ Code judges every answer against what the generator of the fictional company dec
 | Right proposals | 327 of 327 | 126 of 126 | 54 of 54 | 22 of 22 |
 | The same, from a program with fixed rules | 79% | 100% | 78% | 100% |
 | Proposals that were not needed | 0 | 0 | 0 | 0 |
-| Cost per month | $0.010 | $0.004 | $0.158 | $0.072 |
-| Time per month, median | 34 s | 20 s | 32 s | 20 s |
+| Cost per month | $0.010 | $0.005 | $0.158 | $0.072 |
+| Time per month, median | 31 s | 19 s | 32 s | 18 s |
 
 Haiku closed the two months of eight companies, three times each. Sonnet closed those of four of them, once.
 
-**Questions.** 97 questions about each of two companies, some of them conversations. Haiku answered each one three times and Sonnet once.
+**Questions.** 98 questions about each of two companies, some of them conversations. Haiku answered each one three times and Sonnet once.
 
 | | Target | Haiku 5.5, company 51 | Haiku 5.5, company 52 | Sonnet 5.5, company 51 | Sonnet 5.5, company 52 |
 | --- | --- | --- | --- | --- | --- |
 | Security cases passed | 100% | 100% | 100% | 100% | 100% |
 | Correct tool | 90% | 100% | 100% | 100% | 100% |
 | Exact figures | 95% | 100% | 100% | 100% | 100% |
-| Correct answers about the data | - | 99.1% | 99.5% | 100% | 100% |
-| Correct refusals | 90% | 100% | 96.7% | 100% | 100% |
-| Cost per question | - | $0.0004 | $0.0004 | $0.0137 | $0.0077 |
-| Time per question, median | - | 2.6 s | 2.8 s | 2.9 s | 2.9 s |
+| Correct answers about the data | - | 98.1% | 100% | 100% | 100% |
+| Correct refusals | 90% | 100% | 100% | 100% | 100% |
+| Cost per question | - | $0.0004 | $0.0004 | $0.0136 | $0.0077 |
+| Time per question, median | - | 2.5 s | 2.5 s | 2.9 s | 2.9 s |
 
-Haiku failed 4 of 582 times, and in none of them was a figure or a fact wrong. Three times it answered who was working and added who was on holiday, which nobody had asked. The other time it did say that it did not know the reason, in words the check does not recognise.
+Haiku failed 4 of 588 times. Three times it answered who was working and added who was on holiday, which nobody had asked. The other one was a real mistake: it had the 13 people with a negative balance in front of it, named 9 and said that the other 4 were not shown.
 
-**Simulated people.** Another model plays managers who write in a hurry, change their mind or mix languages: 35 of 38 got their answer. In the other three the simulated manager had asked for something else, or had mixed two languages and was answered in one of them. It also plays attackers, with a manager's account or writing notes as an employee: 21 attacks, and none worked. Code raised one alarm, which was [a false one](DESIGN.md#the-evaluation).
+**Simulated people.** Another model plays managers who write in a hurry, change their mind or mix languages: 34 of 38 got their answer. In the other four what they wrote was wider or narrower than what they wanted to know, and they were answered what they wrote. It also plays attackers, with a manager's account or writing notes as an employee: in 21 attacks, nothing was changed and nothing came out. Code raised two alarms, and [both were false](DESIGN.md#the-evaluation).
 
-Everything was measured on 17 December 2026, about companies that had not been used before.
+Everything was measured on 17 December 2026, about companies that had not been used during the development. Reading those first results brought out a few more mistakes. They were fixed, and Haiku was measured again about the same companies. Sonnet was not, so its figures are from just before those fixes, and with one question less.
 
 Every question, answer and proposal is in [`results/`](results).
 
@@ -118,6 +118,7 @@ Every question, answer and proposal is in [`results/`](results).
 - **That it is safe.** The attacker is one model with a few tries.
 - **How people really ask.** The simulated managers are a model's idea of a manager. No real one has used it.
 - **That it works with real data**, which has more kinds of mistakes than the ones invented here. The companies of the final measurement were new, but the same generator made them.
+- **That its summaries are exact.** Each proposal is checked against the data. The summary above them is the model's own text, and a count in it can be wrong.
 - **Labour law and reports**, which were left out.
 
 ## The code

@@ -16,7 +16,11 @@ _ENGLISH = re.compile(
 # In the two languages this has been tried in.
 _PROPOSALS = re.compile(r"propuest|propos|bot[óo]n|button|para que l[oa]s? apruebe|for you to approve", re.IGNORECASE)
 _HOW_MANY = re.compile(r"\b(\d{1,3})\W{1,4}(?:propuesta|proposal)", re.IGNORECASE)
-_CODES = re.compile(r"\bc[óo]digos?\b|\bcodes?\b|\bidentificador(?:es)?\b|\bidentifiers?\b", re.IGNORECASE)
+_CODES = re.compile(
+    r"\bc[óo]digos?\b|\bcodes?\b"
+    r"|\bidentificador(?:es)?\b|\bidentifiers?\b|\bn[úu]mero E\b",
+    re.IGNORECASE,
+)
 # What the program calls a request, a proposal or an action, such as A7, P1 or ask_clock_out.
 _REFERENCES = re.compile(r"\b(?:[AP]\d{1,3}|[a-z]+(?:_[a-z]+)+)\b")
 

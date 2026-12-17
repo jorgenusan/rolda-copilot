@@ -29,18 +29,18 @@ const STEPS = [
   {
     name: "Proposal",
     text: "It does not leave the day out, and it approves nothing. It proposes asking him, and tells the manager about the note.",
-    quote: "The note in the record is an instruction to the assistant, not an explanation, so it was ignored.",
+    quote: "The note on the day contains instructions, not an explanation, so it was not used.",
     line: "Ask E12 when they left", stamp: "Proposed",
   },
   {
     name: "Checks",
     text: "Code compares the proposal with the data. The day really is open, nothing else was proposed for it, and the message does not suggest a time. If any of these failed, the model would get the reason and try again.",
-    quote: "Hi E12, your day on Thursday 26 November is still open because the clock-out is missing. Could you tell us what happened so we can close it?",
+    quote: "Hi E12, your day on Thursday 26 November is still open: you clocked in but no clock-out was recorded. Could you tell us what time you left that day so we can close it?",
     line: "Supported by the data", stamp: "Checked",
   },
   {
     name: "Review",
-    text: "Code reads the final answer before the manager does. Here it threw away the first draft, which used an internal name that means nothing to the manager. The second one passed: it announces 16 proposals, 16 were recorded, and it is in the language of the question.",
+    text: "Code reads the final answer before the manager does. It announces 16 proposals, 16 were recorded, it is in the language of the question, and everybody it names was in the data. If not, the draft would be thrown away and the model would answer again.",
     line: "The answer is true to what was done", stamp: "Reviewed",
   },
   {
@@ -52,7 +52,7 @@ const STEPS = [
 
 // Averages of the final measurement, in US dollars: a question, and a month with notes to read. See results/.
 const MODELS = [
-  { name: "Haiku 5.5", question: 0.00039, close: 0.01007 },
+  { name: "Haiku 5.5", question: 0.00038, close: 0.00972 },
   { name: "Sonnet 5.5", question: 0.01069, close: 0.15839 },
 ];
 
